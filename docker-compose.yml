@@ -1,5 +1,5 @@
 # Run the app:  docker compose up --build   (or ./scripts/up.sh)
-# Then open http://localhost:8080  (API through the nginx proxy: http://localhost:8080/api/health)
+# Then open http://localhost:8081  (API through the nginx proxy: http://localhost:8081/api/health)
 services:
   api:
     build: services/api
@@ -18,7 +18,8 @@ services:
   web:
     build: apps/web
     ports:
-      - "8080:80"
+      # Host port: set WEB_PORT in .env to change it (default 8081).
+      - "${WEB_PORT:-8081}:80"
     depends_on:
       api:
         condition: service_healthy

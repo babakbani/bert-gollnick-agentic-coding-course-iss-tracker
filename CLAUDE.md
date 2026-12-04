@@ -12,7 +12,7 @@ A browser app that shows the International Space Station orbiting a 3D Earth in 
 ## Commands
 | Command | What it does |
 |---|---|
-| `./scripts/up.sh` / `./scripts/down.sh` | `docker compose up --build -d` / `docker compose down`. App on http://localhost:8080 |
+| `./scripts/up.sh` / `./scripts/down.sh` | `docker compose up --build -d` / `docker compose down`. App on http://localhost:8081 |
 | `./scripts/test.sh` (`--docker`) | Typecheck + tests for both apps, locally (or inside the images) |
 | `npm run dev` in `services/api`, then in `apps/web` | API on :8000, web on http://localhost:5173 (Vite proxies `/api`) |
 | `npm test`, `npm run typecheck` | In either app folder |
@@ -23,12 +23,12 @@ Images run typecheck and tests during the build, so a red test fails `docker com
 `x = r cos(lat) cos(lon)`, `y = r sin(lat)`, `z = -r cos(lat) sin(lon)`, `r = R (1 + alt_km / 6371)`. Lat 0 / lon 0 is +X, North Pole +Y, lon 90E is -Z. Earth stays fixed; rotate the texture, not the formula. Day/night comes from moving the sun.
 
 ## Working rules
-1. Spec before code: `/create-feature` writes `ai_docs/features/FNN_slug.md`; build only with `/implement-feature FNN`.
+1. Spec before code: `/create-feature` writes `ai_docs/features/FNNN_slug.md`; build only with `/implement-feature FNNN`.
 2. TDD: show the test failing (red), minimal code (green), refactor, full suite green.
 3. Evidence, not claims: show test and typecheck output before saying done.
 4. Tests hard-code expected values; never recompute them with the code's formula.
 5. Stay in scope; list extras as open questions.
-6. Feature branches only, never commit to `main`. Messages like `feat(F02): live ISS marker`.
+6. Feature branches only, never commit to `main`. Messages like `feat(F004): live ISS marker`.
 7. Secrets only in `.env` (git-ignored, template `.env.example`), read only by `services/api`. Never in `apps/web` or `VITE_*` variables. Do not read `.env`.
 8. English, no em dashes.
 

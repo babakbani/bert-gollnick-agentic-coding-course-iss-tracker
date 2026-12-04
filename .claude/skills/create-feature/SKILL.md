@@ -12,19 +12,19 @@ Turn the user's request ($ARGUMENTS) into one spec file in `ai_docs/features/`. 
 
 1. **Read the request.** If it is too vague to write acceptance criteria for (for example "make the globe nicer"), ask up to three short clarifying questions and wait for the answers. Otherwise go ahead.
 2. **Check existing specs.** List `ai_docs/features/` (create the folder if it does not exist). Read any spec that covers the same area. If one already describes this feature, say so and ask whether to write a follow-up spec that references it, instead of starting a duplicate.
-3. **Pick the next number.** Run `ls ai_docs/features | sort -V | tail -1`, take the highest `FNN` index and add one. The first spec is `F01`. Never reuse a number.
+3. **Pick the next number.** Run `ls ai_docs/features | sort -V | tail -1`, take the highest `FNNN` index and add one (three digits, matching the cookbook backlog: `F001`, `F002`, ...). The first spec is `F001`. Never reuse a number.
 4. **Explore the code that the feature touches.** Find the relevant modules in `apps/web/src/` (scene, data, UI) and `services/api/src/`, and the existing tests (`apps/web/src/**/*.test.ts`, `services/api/tests/`). Note the real file paths. Both apps use Vitest.
-5. **Write the spec** to `ai_docs/features/FNN_short_snake_case_name.md` using the template below. Fill every section. Use real file paths from step 4, not guesses.
+5. **Write the spec** to `ai_docs/features/FNNN_short_snake_case_name.md` using the template below. Fill every section. Use real file paths from step 4, not guesses.
 6. **Report back** in three lines at most: the file path, a one-sentence summary, and any open questions the user needs to answer before implementation.
 
 ## Template
 
 ```markdown
-# FNN: <Feature name>
+# FNNN: <Feature name>
 
 **Status:** Draft
 **Created:** <YYYY-MM-DD>
-**Related specs:** <FNN, FNN or "none">
+**Related specs:** <FNNN, FNNN or "none">
 
 ## Goal
 <One or two sentences: what the user can do after this ships, and why it matters.>

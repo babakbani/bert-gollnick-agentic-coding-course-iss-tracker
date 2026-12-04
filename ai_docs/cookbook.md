@@ -6,7 +6,7 @@ This file is the brief for building a 3D ISS tracker with Claude Code. It applie
 
 Work one phase at a time. Do not jump ahead.
 
-> **Project adaptation (2026-12-04):** the backend is **Node 22 + Express 5 + TypeScript** instead of Python + FastAPI, so the whole project is TypeScript and Vitest. Endpoints, caching rules, folders and Docker layout are unchanged. The original brief is kept in `inputs/ISS_TRACKER_COOKBOOK.md`.
+> **Project adaptation (2026-12-04):** the backend is **Node 22 + Express 5 + TypeScript** instead of Python + FastAPI, so the whole project is TypeScript and Vitest. Endpoints, caching rules, folders and Docker layout are unchanged, except the web app is published on host port **8081** (set `WEB_PORT` to change it) because 8080 was taken locally. The original brief is kept in `inputs/ISS_TRACKER_COOKBOOK.md`.
 
 ---
 

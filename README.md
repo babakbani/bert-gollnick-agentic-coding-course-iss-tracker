@@ -5,7 +5,7 @@ A 3D ISS tracker in the browser: a three.js globe (`apps/web`) fed by a small No
 ## Run with Docker
 
 ```bash
-./scripts/up.sh      # docker compose up --build -d  ->  http://localhost:8080
+./scripts/up.sh      # docker compose up --build -d  ->  http://localhost:8081
 ./scripts/down.sh    # docker compose down
 ```
 
