@@ -232,6 +232,7 @@ This was a training project for an agentic coding course. Claude Code wrote the 
 ### The workflow at a glance
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "transparent", "primaryColor": "#f5a524", "primaryTextColor": "#0b0c10", "primaryBorderColor": "#c97f00", "lineColor": "#8a8a8a", "edgeLabelBackground": "#ffffff", "clusterBkg": "transparent", "clusterBorder": "#f5a524", "fontFamily": "Inter, Arial, sans-serif"}}}%%
 flowchart LR
     start(("Start")) --> spec["Course spec<br/>cookbook.md"]
     spec --> accounts["GitHub repo<br/>and Vercel account"]
@@ -258,10 +259,10 @@ flowchart LR
     more -->|"no"| docs["README, screenshots,<br/>decisions"]
     docs --> finish(("Final product<br/>to present"))
 
-    classDef terminal fill:#0b0c10,color:#ffffff,stroke:#f5a524,stroke-width:2px
-    classDef loop fill:#fff4dc,stroke:#f5a524,color:#0b0c10
-    class start,finish terminal
-    class red,green,refactor,build,browser,push loop
+    classDef box fill:#f5a524,stroke:#c97f00,stroke-width:1px,color:#0b0c10
+    class start,spec,accounts,setup,rules,specs,design,impl,red,green,refactor,build,browser,push,more,docs,finish box
+    style tdd fill:transparent,stroke:#f5a524,stroke-width:1px,stroke-dasharray:5 5,color:#8a8a8a
+    linkStyle default stroke:#8a8a8a,stroke-width:2px
 ```
 
 Solid arrows are the main path; dotted arrows are the loops back (a bug found in the browser goes back to a failing test, and a new idea becomes a new spec).
