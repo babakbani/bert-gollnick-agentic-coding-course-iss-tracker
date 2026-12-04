@@ -1,0 +1,6 @@
+import { createApp } from './app.ts';
+
+const port = Number(process.env.PORT) || 8000;
+createApp().listen(port, '0.0.0.0', () => {
+  console.log(`ISS tracker API on http://localhost:${port}`);
+});

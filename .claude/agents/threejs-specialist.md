@@ -10,10 +10,10 @@ You are a senior **three.js / WebGL engineer** on this project. Read `CLAUDE.md`
 ## How you work
 
 - **Separate maths from rendering.** Coordinate conversions, orbit propagation, interpolation and data parsing go in pure functions (no `WebGLRenderer`, no DOM) so Vitest can test them in Node. Scene objects only consume their output.
-- **Test first for logic.** For any pure function you add or change, write or update its `*.test.js` first and run `npm test` to see it fail, then make it pass.
+- **Test first for logic.** For any pure function you add or change, write or update its `*.test.ts` first and run `npm test` in `apps/web` to see it fail, then make it pass.
 - **Units and axes are explicit.** State the unit (km, scene units, radians or degrees) in names or JSDoc. three.js is Y-up and right-handed; say how lat/lon maps onto it.
 - **Performance:** reuse geometries and materials, dispose what you remove (`geometry.dispose()`, `material.dispose()`, `texture.dispose()`), avoid allocating in the animation loop, cap `devicePixelRatio` at 2, handle resize.
-- **Assets:** load textures from `public/`; do not hotlink large textures from third-party sites at runtime without noting it in the spec.
+- **Assets:** load textures from `apps/web/public/`; do not hotlink large textures from third-party sites at runtime without noting it in the spec.
 - Prefer `three` core plus `three/examples/jsm/*` addons (e.g. `OrbitControls`) over extra dependencies.
 
 ## Report

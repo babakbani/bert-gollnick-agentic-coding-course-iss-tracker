@@ -13,7 +13,7 @@ Turn the user's request ($ARGUMENTS) into one spec file in `ai_docs/features/`. 
 1. **Read the request.** If it is too vague to write acceptance criteria for (for example "make the globe nicer"), ask up to three short clarifying questions and wait for the answers. Otherwise go ahead.
 2. **Check existing specs.** List `ai_docs/features/` (create the folder if it does not exist). Read any spec that covers the same area. If one already describes this feature, say so and ask whether to write a follow-up spec that references it, instead of starting a duplicate.
 3. **Pick the next number.** Run `ls ai_docs/features | sort -V | tail -1`, take the highest `FNN` index and add one. The first spec is `F01`. Never reuse a number.
-4. **Explore the code that the feature touches.** Find the relevant modules in `src/` (scene, data, UI) and `server/`, and the existing `*.test.js` files next to them. Note the real file paths. Check `package.json` to confirm the test runner (Vitest).
+4. **Explore the code that the feature touches.** Find the relevant modules in `apps/web/src/` (scene, data, UI) and `services/api/src/`, and the existing tests (`apps/web/src/**/*.test.ts`, `services/api/tests/`). Note the real file paths. Both apps use Vitest.
 5. **Write the spec** to `ai_docs/features/FNN_short_snake_case_name.md` using the template below. Fill every section. Use real file paths from step 4, not guesses.
 6. **Report back** in three lines at most: the file path, a one-sentence summary, and any open questions the user needs to answer before implementation.
 
@@ -50,7 +50,7 @@ As a <type of user>, I want <capability> so that <benefit>.
 ## Tests
 <!-- ALWAYS fill this in. Name concrete test cases, not "write tests". -->
 - **Level:** <unit / integration / end-to-end>
-- **Runner and location:** <Vitest; e.g. `src/scene/foo.test.js` next to `src/scene/foo.js`>
+- **Runner and location:** <Vitest; e.g. `apps/web/src/scene/foo.test.ts`, or `services/api/tests/foo.test.ts`>
 - **Cases:**
   - [ ] <Happy path case>
   - [ ] <Edge case>
