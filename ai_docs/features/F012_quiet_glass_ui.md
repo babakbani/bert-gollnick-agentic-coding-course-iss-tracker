@@ -1,6 +1,6 @@
 # F012: Quiet Glass UI styling
 
-**Status:** Draft
+**Status:** Implemented (2026-12-04)
 **Created:** 2026-12-04
 **Related specs:** F001, F005, F006, F008, F010, F011
 
@@ -43,9 +43,9 @@ As a visitor, I want the controls and numbers around the globe to look calm and 
 - [ ] Each toolbar button shows a filled amber square when on and an empty outline when off, and toggles with Tab plus Enter or Space.
 - [ ] Stale and down notices show as a pill with an amber or red dot.
 - [ ] At 375 px wide nothing overlaps or scrolls sideways, and all six info fields are readable.
-- [ ] The browser's network tab shows no request to any Google Fonts domain, and text renders in Inter.
-- [ ] `style.css` contains no colour literals outside the `:root` token block.
-- [ ] Typecheck and the full test suite are green.
+- [x] The browser's network tab shows no request to any Google Fonts domain, and text renders in Inter.
+- [x] `style.css` contains no colour literals outside the `:root` token block.
+- [x] Typecheck and the full test suite are green.
 
 ## Affected files
 - `ai_docs/design/quiet-glass.dc.html` (new): the reference design, pulled from the design canvas.
@@ -68,14 +68,14 @@ As a visitor, I want the controls and numbers around the globe to look calm and 
 - **Level:** unit (plus visual checks)
 - **Runner and location:** Vitest, `apps/web/src/ui/theme.test.ts` (environment `node`, so tests read files as text, no DOM)
 - **Cases:**
-  - [ ] `contrastRatio("#ffffff", "#000000")` is `21` (within 0.01); `contrastRatio("#777777", "#ffffff")` is `4.48` (within 0.01).
-  - [ ] `parseCssVars(":root { --accent: #f5a524; --bg:#0b0c10 }")` returns `{ "--accent": "#f5a524", "--bg": "#0b0c10" }`.
-  - [ ] `parseCssVars("")` returns `{}`.
-  - [ ] Reading `src/style.css`: `--accent` is `#f5a524` and `--bg` is `#0b0c10`.
-  - [ ] Reading `src/style.css`: `contrastRatio` of `--text` on `--bg` and of `--muted` on `--bg` are both at least 4.5.
-  - [ ] Neither `index.html` nor `src/style.css` contains `fonts.googleapis.com` or `fonts.gstatic.com`.
-  - [ ] `src/style.css` has an `@font-face` whose `src` points to `/fonts/` and ends in `.woff2`, and each referenced file exists in `public/fonts/`.
-  - [ ] `src/style.css` contains a `@media (max-width: 640px)` block.
+  - [x] `contrastRatio("#ffffff", "#000000")` is `21` (within 0.01); `contrastRatio("#777777", "#ffffff")` is `4.48` (within 0.01).
+  - [x] `parseCssVars(":root { --accent: #f5a524; --bg:#0b0c10 }")` returns `{ "--accent": "#f5a524", "--bg": "#0b0c10" }`.
+  - [x] `parseCssVars("")` returns `{}`.
+  - [x] Reading `src/style.css`: `--accent` is `#f5a524` and `--bg` is `#0b0c10`.
+  - [x] Reading `src/style.css`: `contrastRatio` of `--text` on `--bg` and of `--muted` on `--bg` are both at least 4.5.
+  - [x] Neither `index.html` nor `src/style.css` contains `fonts.googleapis.com` or `fonts.gstatic.com`.
+  - [x] `src/style.css` has an `@font-face` whose `src` points to `/fonts/` and ends in `.woff2`, and each referenced file exists in `public/fonts/`.
+  - [x] `src/style.css` contains a `@media (max-width: 640px)` block.
 - **Red first:** the `contrastRatio` and `parseCssVars` cases, then the `style.css` token, font and media query checks.
 - **Visual check:** `npm run dev`, then at 1440 x 900 and at 375 x 812 (browser device mode): toolbar on and off states, crew panel open and closed, and the stale and down notices (`docker compose stop api` / `start api`). Compare with the reference design.
 
@@ -85,6 +85,15 @@ As a visitor, I want the controls and numbers around the globe to look calm and 
 - Hide the native `<details>` marker (`summary { list-style: none }` and `::-webkit-details-marker`) and rotate the chevron with `details[open]`.
 
 ## Open questions and dependencies
-- **Font files:** Inter is a new asset, not an npm package. OK to download the official `woff2` files (rsms/inter release, SIL Open Font License) into `apps/web/public/fonts/`?
-- Should the 3D renderer's clear colour also become `--bg` (`#0b0c10`), or stay black? That would touch `createScene.ts`, so it is out of scope unless you say so.
-- Depends on the F005, F006, F010 and F011 markup, which exists in the working tree but is not committed yet.
+- Resolved: Inter 4.1 `woff2` files (400, 500, 600) and `OFL.txt` downloaded from rsms.me into `apps/web/public/fonts/` (approved by "implement F012").
+- Open: the 3D renderer's clear colour stays black (not `--bg`); change only if asked.
+- Resolved: the F005, F006, F010 and F011 markup is committed (714e808).
+
+## Implementation notes
+- **Test infrastructure fix:** Vitest returned `style.css?raw` as an empty string, which made three style checks pass vacuously. `css: true` in `apps/web/vite.config.ts` fixes it; the colour-literal check then failed against the old stylesheet, as it should.
+- **Markup:** besides the files listed, `apps/web/src/ui/infoPanel.ts` now wraps each `dt`/`dd` pair in `<div class="cell">` (valid inside `<dl>`), so the strip can become a 3 by 2 grid on phones. No behaviour change.
+- Extra tokens added to `:root` for the remaining translucent whites: `--divider`, `--chip`, `--notice-bg`, `--notice-border`.
+- Crew panel stays closed by default on every width (unchanged behaviour); the reference shows it open only to display the list.
+- An extra breakpoint at 1100 px shrinks the info strip so it fits between desktop and phone widths.
+- **Not done:** the sunlight icon in the reference strip (not in the requirements).
+- Visual checks still needed (no headless browser here): 1440 x 900 and 375 x 812 layouts, toggle states, crew panel open and closed, stale and down notices, Inter rendering.

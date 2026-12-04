@@ -28,5 +28,6 @@ Each image runs its typecheck and unit tests during the build, so a failing test
 ## Credits
 
 - Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain. Stored at 3840 x 1920 in `apps/web/public/textures/earth_blue_marble.jpg`.
+- Font: [Inter](https://rsms.me/inter/) 4.1 by Rasmus Andersson and The Inter Project Authors, self-hosted in `apps/web/public/fonts/` under the SIL Open Font License 1.1 (`apps/web/public/fonts/OFL.txt`).
 
 See `CLAUDE.md` and `ai_docs/cookbook.md` for the workflow and conventions.

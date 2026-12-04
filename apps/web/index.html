@@ -10,9 +10,15 @@
     <header id="hud">ISS Tracker <span id="status">starting...</span></header>
     <nav id="toolbar" aria-label="Layers"></nav>
     <div id="notice" role="status" aria-live="polite" hidden></div>
-    <aside id="info" aria-label="ISS position"></aside>
+    <aside id="info" class="glass" aria-label="ISS position"></aside>
     <aside id="astros"></aside>
-    <p id="hint">Drag or arrows/WASD to orbit · +/- zoom · F follow ISS · R reset</p>
+    <p id="hint">
+      <span>Drag to orbit</span><span>Scroll to zoom</span>
+      <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> orbit</span>
+      <span><kbd>+</kbd><kbd>-</kbd> zoom</span>
+      <span><kbd>F</kbd> follow</span>
+      <span><kbd>R</kbd> reset</span>
+    </p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

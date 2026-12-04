@@ -3,16 +3,29 @@ import { groupByCraft, type Person } from './groupByCraft';
 /** Collapsible "People in space" panel (native <details>: keyboard support for free). */
 export function createAstronautsPanel(container: HTMLElement) {
   const details = document.createElement('details');
+  details.className = 'glass';
   const summary = document.createElement('summary');
-  summary.textContent = 'People in space';
+  const count = document.createElement('span');
+  count.className = 'sr-only';
+  const badge = document.createElement('span');
+  badge.className = 'badge';
+  badge.setAttribute('aria-hidden', 'true');
+  const meta = document.createElement('span');
+  meta.className = 'meta';
+  meta.innerHTML =
+    '<svg class="chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>';
+  meta.prepend(badge);
+  summary.append('People in space', count, meta); // screen readers hear "People in space (N)"
   const body = document.createElement('div');
+  body.className = 'crew';
   body.textContent = 'Loading...';
   details.append(summary, body);
   container.append(details);
 
   return {
     update(people: Person[]) {
-      summary.textContent = `People in space (${people.length})`;
+      count.textContent = ` (${people.length})`;
+      badge.textContent = String(people.length);
       body.replaceChildren();
       for (const g of groupByCraft(people)) {
         const h = document.createElement('h3');

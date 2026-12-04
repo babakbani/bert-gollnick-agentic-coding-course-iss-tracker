@@ -1,0 +1,70 @@
+import { describe, it, expect } from 'vitest';
+import { contrastRatio, parseCssVars } from './theme';
+import styleCss from '../style.css?raw';
+import indexHtml from '../../index.html?raw';
+
+// Font files present in public/fonts (keys only; the files are never loaded).
+const fontFiles = Object.keys(import.meta.glob('../../public/fonts/*.woff2')).map((p) =>
+  p.replace('../../public', ''),
+);
+
+describe('contrastRatio (WCAG)', () => {
+  it('is 21 for white on black', () => {
+    expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21, 2);
+  });
+  it('is 4.48 for #777777 on white', () => {
+    expect(contrastRatio('#777777', '#ffffff')).toBeCloseTo(4.48, 2);
+  });
+});
+
+describe('parseCssVars', () => {
+  it('reads custom properties from a :root block', () => {
+    expect(parseCssVars(':root { --accent: #f5a524; --bg:#0b0c10 }')).toEqual({
+      '--accent': '#f5a524',
+      '--bg': '#0b0c10',
+    });
+  });
+  it('returns {} for empty text', () => {
+    expect(parseCssVars('')).toEqual({});
+  });
+});
+
+describe('style.css (Quiet Glass tokens)', () => {
+  const vars = parseCssVars(styleCss);
+
+  it('defines the accent and background tokens', () => {
+    expect(vars['--accent']).toBe('#f5a524');
+    expect(vars['--bg']).toBe('#0b0c10');
+  });
+
+  it('gives text and muted text at least 4.5:1 contrast on the background', () => {
+    expect(contrastRatio(vars['--text']!, vars['--bg']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(vars['--muted']!, vars['--bg']!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('never loads Google Fonts', () => {
+    for (const text of [styleCss, indexHtml]) {
+      expect(text).not.toContain('fonts.googleapis.com');
+      expect(text).not.toContain('fonts.gstatic.com');
+    }
+  });
+
+  it('self-hosts Inter as woff2 files that exist in public/fonts', () => {
+    expect(styleCss).toMatch(/@font-face/);
+    const urls = [...styleCss.matchAll(/url\(["']?(\/fonts\/[^"')]+)["']?\)/g)].map((m) => m[1]!);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) {
+      expect(url.endsWith('.woff2')).toBe(true);
+      expect(fontFiles).toContain(url);
+    }
+  });
+
+  it('has a phone layout media query', () => {
+    expect(styleCss).toMatch(/@media \(max-width: 640px\)/);
+  });
+
+  it('has no colour literals outside the :root token block', () => {
+    const outside = styleCss.replace(/:root\s*\{[^}]*\}/, '');
+    expect(outside).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+  });
+});

@@ -6,7 +6,10 @@ export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) 
   for (const key of LAYER_KEYS) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = LAYER_LABELS[key];
+    const box = document.createElement('span');
+    box.className = 'box';
+    box.setAttribute('aria-hidden', 'true');
+    b.append(box, LAYER_LABELS[key]);
     b.addEventListener('click', () => onToggle(key));
     buttons[key] = b;
     container.append(b);

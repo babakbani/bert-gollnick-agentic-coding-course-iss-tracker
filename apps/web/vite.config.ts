@@ -12,6 +12,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Process CSS so `style.css?raw` returns the real text (by default Vitest gives CSS as an empty string).
+    css: true,
     include: ['src/**/*.test.ts'],
   },
 });

@@ -20,7 +20,10 @@ export function createInfoPanel(container: HTMLElement) {
     const dd = document.createElement('dd');
     dd.textContent = '...';
     values[key] = dd;
-    dl.append(dt, dd);
+    const cell = document.createElement('div'); // div wrappers are valid in <dl>; they let the strip reflow
+    cell.className = 'cell';
+    cell.append(dt, dd);
+    dl.append(cell);
   }
   container.append(dl);
 
