@@ -277,6 +277,16 @@ The latitude and longitude of every object are always true; only the height is s
 
 This was a training project for an agentic coding course. Claude Code wrote the code; the person in charge set direction, made the decisions and reviewed the results. These are the steps we took.
 
+**Slide walkthrough:** the whole story in 5 slides. Click any slide to open the [walkthrough PDF](docs/iss-tracker-walkthrough.pdf) in GitHub's viewer.
+
+<p>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-1.jpg" alt="Slide 1: ISS Tracker 3D title slide" width="19%"></a>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-2.jpg" alt="Slide 2: Plan and set up" width="19%"></a>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-3.jpg" alt="Slide 3: Specs and design" width="19%"></a>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-4.jpg" alt="Slide 4: Build in AI-Sprints" width="19%"></a>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-5.jpg" alt="Slide 5: Ship and reflect" width="19%"></a>
+</p>
+
 ### The workflow at a glance
 
 ![Workflow: from spec to production with Scrum sprints, Claude Code and agentic coding. Plan, Design and the Product backlog lead into an AI-Sprint of Sprint planning, Sprint backlog, Build, Verify locally, Push, CI, CD and Sprint review. A red arrow returns from CI to Build when CI fails and a dark green arrow goes from CI to CD when it passes; a Sprint retro loops back to planning, a daily scrum runs during the sprint, and review feedback returns to the backlog as new specs. Project steps are orange, AI-Sprint steps are light blue and the final product is dark](docs/images/workflow-ai-sprint.png)
