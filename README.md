@@ -82,6 +82,78 @@ Debris, Satellites and Sky start off; turn them on in the toolbar.
 - [Open Notify](http://open-notify.org/): people in space. It can lag behind real crew changes.
 - Sun, Moon and planets are computed in the browser from published formulas (JPL *Approximate Positions of the Planets*, a low-precision lunar series) and checked against [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
 
+## How we built this with Claude
+
+This was a training project for an agentic coding course. Claude Code wrote the code; the person in charge set direction, made the decisions and reviewed the results. These are the steps we took.
+
+### 1. Set up the project for Claude
+
+- Borrowed the setup from an earlier project (a Kanban board): Docker scripts, a lean `CLAUDE.md`, skills in `.claude/skills/` and agent personas in `.claude/agents/`.
+- Added a `.gitignore` and `.env.example` first, so secrets in `.env` never reach GitHub.
+
+### 2. Follow a cookbook
+
+The course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md), original in `inputs/`) describes the app, the stack, the rules and a 10-feature backlog, in phases. We worked one phase at a time and adapted it where it made sense:
+- **Node/Express instead of Python/FastAPI**, so the whole project is TypeScript with one test runner (Vitest). The endpoints and caching rules stayed the same.
+- **Two services, as the brief asks:** nginx serves the web app and forwards `/api/` to the Express API, so the browser only talks to its own server.
+- **Port 8081** instead of 8080, which was taken locally.
+- **Phase 1** was a walking skeleton: a spinning sphere and `/api/health`, running in Docker.
+
+### 3. Write a spec for every feature with `/create-feature`
+
+`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F019 came from ideas along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile).
+
+### 4. Design the look with Claude Design
+
+![Three UI directions made with Claude Design: A. Mission Control, B. Quiet Glass, C. Night Atlas](docs/images/design-directions.png)
+
+Claude Design produced three UI directions, each covering the same panels (marker, info panel, notice, orbit, controls hint, crew panel, toolbar):
+- **A. Mission Control:** blue, monospace telemetry.
+- **B. Quiet Glass:** frosted panels, amber accent, Inter.
+- **C. Night Atlas:** a light serif side panel next to the globe.
+
+We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.html`](ai_docs/design/quiet-glass.dc.html), and spec F012 turned it into design tokens and styles.
+
+### 5. Build each spec with `/implement-feature` (test-driven)
+
+`/implement-feature FNNN` builds one spec in a fixed loop:
+1. **Baseline:** run every test first, so we know the starting point is green.
+2. **Red:** write the spec's tests and run them to watch them fail for the expected reason.
+3. **Green:** write the smallest code that makes them pass.
+4. **Refactor:** tidy up with the tests still green.
+5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
+6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
+
+We iterated until everything passed: about 160 web tests and 33 API tests now. Some examples of what the tests caught or pinned down:
+- **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
+- **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
+- **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
+
+### 6. Ship straight to `main`
+
+The plan was a feature branch and a pull request for every change. With a 2pm deadline we skipped pull requests and pushed straight to `main`. Vercel deploys the frontend on every push.
+
+### 7. Agents and parallel sessions
+
+`.claude/agents/` holds personas that Claude Code can hand a task to, each with its own instructions and tools:
+
+| Agent | Role |
+|---|---|
+| `test-engineer` | Writes failing tests from a spec's acceptance criteria (the "red" step) and reviews test coverage |
+| `threejs-specialist` | 3D rendering, cameras, lighting and performance |
+| `code-improver` | Read-only code review with suggested improvements |
+| `tech-optimist`, `risk-analyst`, `user-advocate`, `business-strategist`, `ethics-critic` | The five advisors that `/council` asks in parallel about a decision |
+
+What this setup does and does not do:
+- An agent runs when a Claude session calls it, or when you ask for it by name. It does not watch GitHub, pick up pull requests or work on its own.
+- In this build, most of the work was done directly in the main Claude session. Two features, F012 (Quiet Glass) and F019 (mobile mode), were built by a second Claude session working on the same repository at the same time.
+- There is no dedicated bug-hunter or QA agent yet.
+
+To have Claude work on pull requests, there are three options:
+- **`/code-review`** in Claude Code reviews the current changes or a pull request for bugs.
+- **`/ship`** commits, pushes and opens a pull request. **`/steward`** watches an open pull request and fixes CI failures and review comments until it is merged; a person still does the merge.
+- **A GitHub Action** that runs Claude on every pull request. This is listed as "Later" in the cookbook.
+
 ## Credits
 
 - Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain.
