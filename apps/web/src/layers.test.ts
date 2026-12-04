@@ -8,11 +8,11 @@ const memoryStorage = () => {
 
 describe('layers', () => {
   it('starts with every layer on', () => {
-    expect(DEFAULT_LAYERS).toEqual({ iss: true, astronauts: true, orbits: true, dayNight: true });
+    expect(DEFAULT_LAYERS).toEqual({ iss: true, astronauts: true, orbits: true, dayNight: true, spacewalk: true });
   });
   it('toggles one layer without changing the input', () => {
     const next = toggleLayer(DEFAULT_LAYERS, 'iss');
-    expect(next).toEqual({ iss: false, astronauts: true, orbits: true, dayNight: true });
+    expect(next).toEqual({ iss: false, astronauts: true, orbits: true, dayNight: true, spacewalk: true });
     expect(DEFAULT_LAYERS.iss).toBe(true);
   });
   it('toggling twice restores the state', () => {
@@ -20,7 +20,7 @@ describe('layers', () => {
   });
   it('round-trips through storage', () => {
     const s = memoryStorage();
-    const state = { iss: false, astronauts: true, orbits: false, dayNight: true };
+    const state = { iss: false, astronauts: true, orbits: false, dayNight: true, spacewalk: false };
     saveLayers(state, s);
     expect(loadLayers(s)).toEqual(state);
   });
@@ -34,6 +34,11 @@ describe('layers', () => {
     const s = memoryStorage();
     s.setItem('iss-tracker.layers', JSON.stringify({ iss: false }));
     expect(loadLayers(s)).toEqual({ ...DEFAULT_LAYERS, iss: false });
+  });
+  it('loads spacewalk as on when an older saved state lacks it', () => {
+    const s = memoryStorage();
+    s.setItem('iss-tracker.layers', JSON.stringify({ iss: true, astronauts: false, orbits: true, dayNight: true }));
+    expect(loadLayers(s).spacewalk).toBe(true);
   });
   it('lights the Earth from the sun with a night side, or evenly', () => {
     const shaded = lightingFor(true);

@@ -3,6 +3,8 @@ import { Spherical, Vector3 } from 'three';
 import { createScene, DEFAULT_CAMERA_POSITION } from './scene/createScene';
 import { createIssMarker } from './scene/issMarker';
 import { createPaths } from './scene/paths';
+import { createSpacewalk, TETHER_SEGMENTS } from './scene/astronaut';
+import { spacewalkPose, tetherPoints } from './spacewalk';
 import { markerPosition } from './scene/markerPosition';
 import { fetchJson, HttpError, startPolling, type IssReading } from './data/issClient';
 import { INITIAL_STATE, nextState, type ConnectionState } from './data/connectionState';
@@ -40,6 +42,10 @@ const toolbar = createToolbar($('toolbar'), (key) => {
 // ---- ISS marker with easing between fixes (F004) ----
 const marker = createIssMarker();
 scene.add(marker);
+
+// ---- spacewalking astronaut on a tether (F013) ----
+const spacewalk = createSpacewalk();
+scene.add(spacewalk.group);
 let from: (LatLon & { alt: number }) | null = null;
 let to: (LatLon & { alt: number }) | null = null;
 let arrivedAt = 0;
@@ -205,6 +211,11 @@ view.onFrame((now) => {
   const f = fb ?? currentFix(now);
   const v = markerPosition(f.lat, f.lon, f.alt);
   marker.position.set(v.x, v.y, v.z);
+  spacewalk.group.visible = layers.spacewalk && layers.iss;
+  if (spacewalk.group.visible) {
+    const pose = spacewalkPose(v, now);
+    spacewalk.update(pose.astronaut, tetherPoints(v, pose.control, pose.astronaut, TETHER_SEGMENTS));
+  }
   if (following) {
     const dist = camera.position.distanceTo(controls.target);
     controls.target.set(0, 0, 0);
@@ -216,6 +227,7 @@ view.onFrame((now) => {
 function applyLayers() {
   toolbar.render(layers);
   marker.visible = layers.iss && to !== null;
+  spacewalk.group.visible = layers.spacewalk && layers.iss && to !== null;
   paths.group.visible = layers.orbits;
   $('astros').hidden = !layers.astronauts;
   const light = lightingFor(layers.dayNight);
