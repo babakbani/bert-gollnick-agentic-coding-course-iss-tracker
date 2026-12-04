@@ -21,6 +21,17 @@ import { renderNotice } from './ui/notice';
 import { createAstronautsPanel } from './ui/astronautsPanel';
 import { createToolbar } from './ui/toolbar';
 import { lightingFor, loadLayers, saveLayers, toggleLayer, type Layers } from './layers';
+import {
+  HEAVY_LAYERS,
+  defaultCameraDistance,
+  effectiveLayers,
+  isCompact,
+  isHeavy,
+  loadCompactLayers,
+  pixelRatioFor,
+  saveCompactLayers,
+  toggleCompactLayer,
+} from './viewport';
 import type { Person } from './ui/groupByCraft';
 import { createObjectLayer } from './data/objectLayer';
 import { createObjectCard } from './ui/objectCard';
@@ -38,11 +49,19 @@ const $ = (id: string) => {
 const view = createScene($('app'));
 const { scene, camera, controls } = view;
 
-// ---- layers (F011) ----
-let layers: Layers = loadLayers(localStorage);
+// ---- layers (F011), with heavy layers off by default on small screens (F019) ----
+let layers: Layers = loadLayers(localStorage); // the desktop choice
+let compactOn = loadCompactLayers(localStorage); // heavy layers turned on in compact mode
+let compact = isCompact(window.innerWidth, window.innerHeight);
+let shown: Layers = effectiveLayers(layers, compact, compactOn); // what is applied right now
 const toolbar = createToolbar($('toolbar'), (key) => {
-  layers = toggleLayer(layers, key);
-  saveLayers(layers, localStorage);
+  if (compact && isHeavy(key)) {
+    compactOn = toggleCompactLayer(compactOn, key);
+    saveCompactLayers(compactOn, localStorage);
+  } else {
+    layers = toggleLayer(layers, key);
+    saveLayers(layers, localStorage);
+  }
   applyLayers();
 });
 
@@ -103,7 +122,7 @@ function onIss(r: IssReading) {
   const v = markerPosition(fix.lat, fix.lon, fix.alt);
   trail.push(new Vector3(v.x, v.y, v.z));
   paths.setTrail(trail.points());
-  marker.visible = layers.iss;
+  marker.visible = shown.iss;
 }
 
 function onIssError(err: unknown) {
@@ -164,14 +183,24 @@ setInterval(updateSun, 60 * 1000);
 // ---- sky: Sun, Moon and planets (F018) ----
 const sky = createSky(getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#a3a6b0');
 scene.add(sky.group);
-const updateSky = () => sky.update(skyBodies(new Date()));
+const updateSky = () => {
+  if (shown.sky) sky.update(skyBodies(new Date())); // no work while the layer is off
+};
 updateSky();
 setInterval(updateSky, 60 * 1000);
 
 // ---- camera controls (F008) ----
 let following = false;
+let cameraMoved = false; // the user orbited or zoomed since start or reset
+/** Place the camera along the default direction, far enough back for the globe to fit (F019). */
+function frameCamera() {
+  const { x, y, z } = DEFAULT_CAMERA_POSITION;
+  camera.position.set(x, y, z).setLength(defaultCameraDistance(camera.aspect));
+}
+frameCamera();
 controls.addEventListener('start', () => {
   following = false; // any manual drag ends follow mode
+  cameraMoved = true;
   controls.autoRotate = false;
 });
 const spherical = new Spherical();
@@ -181,6 +210,7 @@ function moveCamera(change: (s: Spherical) => void) {
   spherical.radius = clampDistance(spherical.radius);
   spherical.makeSafe();
   camera.position.copy(controls.target).add(new Vector3().setFromSpherical(spherical));
+  cameraMoved = true;
   controls.autoRotate = false;
 }
 const cameraTarget = {
@@ -193,8 +223,9 @@ const cameraTarget = {
   },
   reset: () => {
     following = false;
+    cameraMoved = false;
     controls.target.set(0, 0, 0);
-    camera.position.set(DEFAULT_CAMERA_POSITION.x, DEFAULT_CAMERA_POSITION.y, DEFAULT_CAMERA_POSITION.z);
+    frameCamera();
     controls.autoRotate = true;
   },
 };
@@ -221,11 +252,11 @@ view.onFrame((now) => {
   const fb = fallbackFix();
   if (fb && !to) to = fb; // no live fix yet: start from the prediction
   if (!to) return;
-  marker.visible = layers.iss;
+  marker.visible = shown.iss;
   const f = fb ?? currentFix(now);
   const v = markerPosition(f.lat, f.lon, f.alt);
   marker.position.set(v.x, v.y, v.z);
-  spacewalk.group.visible = layers.spacewalk && layers.iss;
+  spacewalk.group.visible = shown.spacewalk && shown.iss;
   if (spacewalk.group.visible) {
     const pose = spacewalkPose(v, now);
     spacewalk.update(pose.astronaut, tetherPoints(v, pose.control, pose.astronaut, TETHER_SEGMENTS));
@@ -247,7 +278,7 @@ const satellites = createObjectLayer({ scene, color: cssVar('--satellite') || 's
 const groupPicker = toolbar.addPicker('satellites', 'Satellite group', SATELLITE_GROUPS, satGroup, (id) => {
   satGroup = id as SatelliteGroupId;
   saveGroup(satGroup, localStorage);
-  if (layers.satellites) void satellites.show(satGroup);
+  if (shown.satellites) void satellites.show(satGroup);
 });
 
 // ---- hover identification (F017) ----
@@ -319,21 +350,46 @@ view.onFrame(() => {
 });
 
 // ---- apply layer toggles ----
+const compactNote = $('compactNote');
 function applyLayers() {
-  toolbar.render(layers);
-  marker.visible = layers.iss && to !== null;
-  spacewalk.group.visible = layers.spacewalk && layers.iss && to !== null;
-  paths.group.visible = layers.orbits;
-  $('astros').hidden = !layers.astronauts;
-  if (layers.debris) void debris.show('debris');
+  shown = effectiveLayers(layers, compact, compactOn);
+  toolbar.render(shown);
+  const noteOn = compact && HEAVY_LAYERS.some((k) => !shown[k]);
+  compactNote.hidden = !noteOn;
+  compactNote.textContent = noteOn ? 'Heavy layers start off on small screens.' : '';
+  marker.visible = shown.iss && to !== null;
+  spacewalk.group.visible = shown.spacewalk && shown.iss && to !== null;
+  paths.group.visible = shown.orbits;
+  $('astros').hidden = !shown.astronauts;
+  if (shown.debris) void debris.show('debris');
   else debris.hide();
-  groupPicker.hidden = !layers.satellites;
-  if (layers.satellites) void satellites.show(satGroup);
+  groupPicker.hidden = !shown.satellites;
+  if (shown.satellites) void satellites.show(satGroup);
   else satellites.hide();
   hideCard();
-  sky.group.visible = layers.sky;
-  const light = lightingFor(layers.dayNight);
+  sky.group.visible = shown.sky;
+  updateSky();
+  const light = lightingFor(shown.dayNight);
   view.ambient.intensity = light.ambient;
   view.sun.intensity = light.sun;
 }
 applyLayers();
+
+// ---- compact mode on small screens (F019) ----
+let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+function onViewportChange() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const next = isCompact(window.innerWidth, window.innerHeight);
+    if (next !== compact) {
+      compact = next;
+      view.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio, compact));
+      applyLayers();
+    }
+    if (!cameraMoved && !following) {
+      camera.position.setLength(defaultCameraDistance(camera.aspect)); // keep the direction, refit
+    }
+  }, 150);
+}
+window.addEventListener('resize', onViewportChange);
+window.addEventListener('orientationchange', onViewportChange);

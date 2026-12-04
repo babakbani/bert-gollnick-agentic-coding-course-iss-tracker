@@ -21,7 +21,8 @@
 @font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/Inter-SemiBold.woff2') format('woff2'); }
 
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 14px; }
-#app { position: fixed; inset: 0; }
+#app { position: fixed; inset: 0 0 auto 0; height: 100vh; height: 100dvh; }
+#compactNote { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .glass { background: var(--panel); border: 1px solid var(--panel-border); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -85,20 +86,36 @@ kbd { display: inline-block; min-width: 20px; margin-right: 2px; padding: 3px 6p
   #info dd { font-size: 18px; }
 }
 
-/* Phones */
-@media (max-width: 640px) {
-  #hud { top: 14px; left: 12px; }
-  #toolbar { top: 44px; left: 12px; right: 12px; transform: none; justify-content: center; flex-wrap: wrap; gap: 4px 14px; }
+/* Phones, portrait or landscape (F019: same rule as isCompact in viewport.ts) */
+@media (max-width: 640px), (max-height: 500px) {
+  #hud { top: calc(14px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); }
+  /* One row that scrolls inside itself: no page scroll and no overlap at 360 px */
+  #toolbar { top: calc(44px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); transform: none; justify-content: flex-start; flex-wrap: nowrap; gap: 4px 14px; overflow-x: auto; scrollbar-width: none; }
+  #toolbar::-webkit-scrollbar { display: none; }
+  #toolbar button, #toolbar select { flex: none; }
+  #compactNote { display: block; position: fixed; top: calc(90px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+  #compactNote[hidden] { display: none; }
   #toolbar button { min-height: 44px; font-size: 13px; }
-  #notice { top: 96px; max-width: calc(100% - 24px); white-space: normal; }
-  #info { left: 12px; right: 12px; bottom: 12px; transform: none; border-radius: 16px; }
+  #notice { top: calc(114px + env(safe-area-inset-top)); max-width: calc(100% - 24px); white-space: normal; }
+  #info { left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); transform: none; border-radius: 16px; }
   #info dl { display: grid; grid-template-columns: repeat(3, 1fr); }
   #info .cell { padding: 10px 12px; min-width: 0; }
   #info .cell + .cell { border-left: 0; }
   #info .cell:nth-child(3n + 2), #info .cell:nth-child(3n + 3) { border-left: 1px solid var(--divider); }
   #info .cell:nth-child(n + 4) { border-top: 1px solid var(--divider); }
   #info dd { font-size: 15px; }
-  #astros { top: auto; right: 12px; left: 12px; bottom: 160px; width: auto; }
-  #astros .crew { max-height: 35vh; }
+  #astros { top: auto; right: calc(12px + env(safe-area-inset-right)); left: calc(12px + env(safe-area-inset-left)); bottom: calc(160px + env(safe-area-inset-bottom)); width: auto; }
+  #astros .crew { max-height: 35vh; max-height: 35dvh; }
   #hint { display: none; }
+}
+
+/* Phones in landscape: a single scrolling info row so the globe keeps the height (F019) */
+@media (max-height: 500px) {
+  #info dl { display: flex; overflow-x: auto; scrollbar-width: none; }
+  #info .cell { flex: none; padding: 8px 14px; }
+  #info .cell + .cell { border-left: 1px solid var(--divider); }
+  #info .cell:nth-child(n + 4) { border-top: 0; }
+  #info dd { font-size: 14px; }
+  #astros { top: calc(96px + env(safe-area-inset-top)); bottom: auto; left: auto; width: 260px; }
+  #astros .crew { max-height: calc(100vh - 260px); max-height: calc(100dvh - 260px); }
 }

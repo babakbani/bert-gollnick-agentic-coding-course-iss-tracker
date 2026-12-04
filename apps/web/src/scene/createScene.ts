@@ -15,6 +15,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStarfield } from './starfield';
 import { MAX_DISTANCE, MIN_DISTANCE } from '../controls';
+import { isCompact, pixelRatioFor } from '../viewport';
 
 export const EARTH_TEXTURE_URL = '/textures/earth_blue_marble.jpg';
 const FALLBACK_GLOBE_COLOR = 0x1e3a8a; // plain ocean blue if the texture fails
@@ -71,7 +72,7 @@ export function createLights(): Light[] {
 
 export function createScene(container: HTMLElement): SceneHandle {
   const renderer = new WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio, isCompact(window.innerWidth, window.innerHeight)));
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
 
