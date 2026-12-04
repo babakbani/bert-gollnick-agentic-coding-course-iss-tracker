@@ -271,7 +271,9 @@ This was a training project for an agentic coding course. Claude Code wrote the 
 
 ### The workflow at a glance
 
-![Workflow: from spec to production with Scrum sprints, Claude Code and agentic coding. Plan, Design and the Product backlog lead into an AI-Sprint of Sprint planning, Sprint backlog, Build, Verify locally, Push, CI, CD and Sprint review. A red arrow returns from CI to Build when CI fails and a dark green arrow goes from CI to CD when it passes; a Sprint retro loops back to planning, a daily scrum runs during the sprint, and review feedback returns to the backlog as new specs](docs/images/workflow-scrum-sprints-cicd.png)
+![Workflow: from spec to production with Scrum sprints, Claude Code and agentic coding. Plan, Design and the Product backlog lead into an AI-Sprint of Sprint planning, Sprint backlog, Build, Verify locally, Push, CI, CD and Sprint review. A red arrow returns from CI to Build when CI fails and a dark green arrow goes from CI to CD when it passes; a Sprint retro loops back to planning, a daily scrum runs during the sprint, and review feedback returns to the backlog as new specs. Project steps are orange, AI-Sprint steps are light blue and the final product is dark](docs/images/workflow-ai-sprint.png)
+
+**Colours:** orange boxes are project steps done once, light blue boxes are AI-Sprint steps repeated every sprint, and the dark box is the outcome.
 
 > **Note:** this project does not have step 9 (CI) yet, so the diagram draws it dashed. It is easy to add later as spec F020: a short GitHub Actions workflow that runs `./scripts/test.sh` on every push and pull request, so a failing test (red arrow) goes back to Build and only a passing one (dark green arrow) reaches production.
 
