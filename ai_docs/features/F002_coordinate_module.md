@@ -1,6 +1,6 @@
 # F002: Coordinate module
 
-**Status:** Implemented (built in Phase 1; this spec records it and adds the mutation check)
+**Status:** Implemented (built in Phase 1; lon-wrap test and mutation check added 2026-12-04)
 **Created:** 2026-12-04
 **Related specs:** F001, F004, F007
 
@@ -25,8 +25,8 @@ As a developer, I want a single, tested lat/lon/alt to scene-coordinates functio
 - [x] (90, 0, 0 km) gives (0, R, 0).
 - [x] (0, 90, 0 km) gives (0, 0, -R).
 - [x] Altitude 6371 km doubles the radius.
-- [ ] Longitude 270 gives the same point as longitude -90.
-- [ ] Mutation check passes: each of the mutations below makes at least one test fail.
+- [x] Longitude 270 gives the same point as longitude -90.
+- [x] Mutation check passes: each of the mutations below makes at least one test fail.
 
 ## Affected files
 - `apps/web/src/geo.ts`: already implemented.
@@ -47,11 +47,24 @@ As a developer, I want a single, tested lat/lon/alt to scene-coordinates functio
   - [x] Altitude 6371 km gives x = 4 for R = 2.
   - [x] Lat 30, lon -45 gives (1.224745, 1, 1.224745).
   - [x] Lat 91 throws `RangeError`.
-  - [ ] Lon 270 equals lon -90: (0, 0, 2) for R = 2.
+  - [x] Lon 270 equals lon -90: (0, 0, 2) for R = 2.
 - **Mutation check (cookbook section 8):** apply one at a time, run `npm test`, report CAUGHT or SURVIVED, then revert:
-  - [ ] Swap `sin` and `cos` in the latitude terms.
-  - [ ] Flip the sign of the z term.
-- **Red first:** the lon 270 test (expected to pass immediately; if it does, record that it is a characterisation test).
+  - [x] Swap `sin` and `cos` in the latitude terms.
+  - [x] Flip the sign of the z term.
+
+  Results (run 2026-12-04, `geo.ts` restored afterwards and identical to git):
+
+  | Mutation | Result | Tests failing (of 8) |
+  |---|---|---|
+  | M1 swap sin/cos in the latitude terms | CAUGHT | 7 |
+  | M2 swap sin/cos in the longitude terms | CAUGHT | 6 |
+  | M3 flip the sign of longitude | CAUGHT | 3 |
+  | M4 flip the sign of the z term | CAUGHT | 3 |
+  | M5 drop the altitude term | CAUGHT | 1 |
+  | M6 remove the latitude range check | CAUGHT | 1 |
+
+  M5 and M6 are each caught by a single test. That is enough today; F004 adds more altitude cases through the marker test.
+- **Red first:** the lon 270 test passed immediately, as expected: it is a characterisation test that pins existing behaviour, not a driver for new code. The mutation check shows the suite does turn red when the formula is wrong.
 
 ## Implementation ideas (optional)
 Nothing to build. Run the mutation check manually and paste the results into this spec.

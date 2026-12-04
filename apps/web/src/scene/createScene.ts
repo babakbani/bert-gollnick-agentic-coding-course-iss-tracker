@@ -1,17 +1,42 @@
-import * as THREE from 'three';
+import {
+  AmbientLight,
+  DirectionalLight,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  SphereGeometry,
+  SRGBColorSpace,
+  TextureLoader,
+  WebGLRenderer,
+  type Light,
+  type Texture,
+} from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { createStarfield } from './starfield';
+import { MAX_DISTANCE, MIN_DISTANCE } from '../controls';
+
+export const EARTH_TEXTURE_URL = '/textures/earth_blue_marble.jpg';
+const FALLBACK_GLOBE_COLOR = 0x1e3a8a; // plain ocean blue if the texture fails
+
+export const DEFAULT_CAMERA_POSITION = { x: 4, y: 1, z: 0 }; // looking at lat 0 / lon 0
 
 export interface SceneHandle {
-  scene: THREE.Scene;
-  camera: THREE.PerspectiveCamera;
-  renderer: THREE.WebGLRenderer;
-  globe: THREE.Mesh;
+  scene: Scene;
+  camera: PerspectiveCamera;
+  renderer: WebGLRenderer;
+  controls: OrbitControls;
+  globe: Mesh;
+  ambient: AmbientLight;
+  sun: DirectionalLight;
+  /** Register a function to run every frame (before rendering). */
+  onFrame(fn: (timeMs: number) => void): void;
 }
 
-/** Update the camera and renderer to the container size. Exported for tests. */
+/** Update the camera and renderer to the container size. */
 export function resize(
-  camera: THREE.PerspectiveCamera,
-  renderer: Pick<THREE.WebGLRenderer, 'setSize'>,
+  camera: PerspectiveCamera,
+  renderer: Pick<WebGLRenderer, 'setSize'>,
   width: number,
   height: number,
 ): void {
@@ -20,44 +45,72 @@ export function resize(
   renderer.setSize(width, height);
 }
 
-// Placeholder scene: a lit wireframe globe with orbit controls. F001 replaces it.
+/** Globe material: the Earth texture, or a plain colour when `texture` is null. */
+export function createGlobeMaterial(texture: Texture | null): MeshStandardMaterial {
+  if (!texture) return new MeshStandardMaterial({ color: FALLBACK_GLOBE_COLOR, roughness: 1 });
+  texture.colorSpace = SRGBColorSpace;
+  return new MeshStandardMaterial({ map: texture, roughness: 1, metalness: 0 });
+}
+
+/**
+ * Radius-1 Earth. three.js's default sphere UVs already match geo.ts: the texture
+ * centre (lon 0) lies on +X and u 0.75 (lon 90E) on -Z, so no rotation is applied.
+ * The globe never rotates: the Earth stays fixed in lat/lon (see CLAUDE.md).
+ */
+export function createGlobe(texture: Texture | null): Mesh<SphereGeometry, MeshStandardMaterial> {
+  return new Mesh(new SphereGeometry(1, 96, 64), createGlobeMaterial(texture));
+}
+
+/** One ambient light (keeps the night side faintly visible) and one directional "sun". */
+export function createLights(): Light[] {
+  const ambient = new AmbientLight(0xffffff, 0.35);
+  const sun = new DirectionalLight(0xffffff, 2.2);
+  sun.position.set(5, 2, 3);
+  return [ambient, sun];
+}
+
 export function createScene(container: HTMLElement): SceneHandle {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(
-    45,
-    container.clientWidth / container.clientHeight,
-    0.1,
-    100,
-  );
-  camera.position.set(0, 0, 4);
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 200);
+  const { x, y, z } = DEFAULT_CAMERA_POSITION;
+  camera.position.set(x, y, z); // Gulf of Guinea, Africa in view
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
+  controls.autoRotate = true; // the camera circles; the Earth itself stays fixed
+  controls.autoRotateSpeed = 0.3;
+  controls.minDistance = MIN_DISTANCE;
+  controls.maxDistance = MAX_DISTANCE;
 
-  const globe = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 64, 64),
-    new THREE.MeshStandardMaterial({ color: 0x2563eb, wireframe: true }),
+  const globe = createGlobe(null);
+  const [ambient, sun] = createLights() as [AmbientLight, DirectionalLight];
+  scene.add(globe, createStarfield(), ambient, sun);
+  const frameFns: ((t: number) => void)[] = [];
+
+  new TextureLoader().load(
+    EARTH_TEXTURE_URL,
+    (texture) => {
+      globe.material.dispose();
+      globe.material = createGlobeMaterial(texture);
+    },
+    undefined,
+    (err) => console.error('Earth texture failed to load; showing a plain globe.', err),
   );
-  scene.add(globe);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
-  sun.position.set(5, 3, 5);
-  scene.add(sun);
 
   window.addEventListener('resize', () =>
     resize(camera, renderer, container.clientWidth, container.clientHeight),
   );
 
-  renderer.setAnimationLoop(() => {
-    globe.rotation.y += 0.001;
+  renderer.setAnimationLoop((t) => {
+    for (const fn of frameFns) fn(t);
     controls.update();
     renderer.render(scene, camera);
   });
 
-  return { scene, camera, renderer, globe };
+  return { scene, camera, renderer, controls, globe, ambient, sun, onFrame: (fn) => frameFns.push(fn) };
 }

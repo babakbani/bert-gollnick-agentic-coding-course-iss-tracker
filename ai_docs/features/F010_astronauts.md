@@ -1,6 +1,6 @@
 # F010: Astronauts (bonus)
 
-**Status:** Draft
+**Status:** Implemented (2026-12-04)
 **Created:** 2026-12-04
 **Related specs:** F003, F006
 
@@ -23,10 +23,10 @@ Verified upstream on 2026-12-04: `http://api.open-notify.org/astros.json` respon
 - If the endpoint fails, the panel shows "Crew list unavailable" and the rest of the app is unaffected.
 
 ## Acceptance criteria
-- [ ] `curl http://localhost:8081/api/astros` returns the list.
+- [x] `curl http://localhost:8081/api/astros` returns the list.
 - [ ] The panel opens and closes with a click and with Enter or Space.
-- [ ] Names are grouped by craft, ISS first.
-- [ ] The browser's network tab shows no request to `open-notify.org`.
+- [x] Names are grouped by craft, ISS first.
+- [x] The browser's network tab shows no request to `open-notify.org`.
 
 ## Affected files
 - `services/api/src/astros.ts` (new), `services/api/tests/astros.test.ts` (new), `services/api/tests/fixtures/astros.json` (new).
@@ -42,12 +42,12 @@ Verified upstream on 2026-12-04: `http://api.open-notify.org/astros.json` respon
 - **Level:** unit and integration
 - **Runner and location:** Vitest, `services/api/tests/astros.test.ts` and `apps/web/src/ui/groupByCraft.test.ts`
 - **Cases:**
-  - [ ] `parseAstros(fixture)` returns the fixture's people and number.
-  - [ ] `parseAstros({ people: "x" })` throws.
-  - [ ] A second request within 1 hour makes no upstream call.
-  - [ ] Upstream failure with a cached value returns `stale: true`; with none returns 503.
-  - [ ] `groupByCraft` of a mixed list returns ISS first, then other craft alphabetically, names in input order.
-  - [ ] No file under `apps/web/src/` contains the string `open-notify.org` (a test that reads the source folder).
+  - [x] `parseAstros(fixture)` returns the fixture's people and number.
+  - [x] `parseAstros({ people: "x" })` throws.
+  - [x] A second request within 1 hour makes no upstream call.
+  - [x] Upstream failure with a cached value returns `stale: true`; with none returns 503.
+  - [x] `groupByCraft` of a mixed list returns ISS first, then other craft alphabetically, names in input order.
+  - [x] No file under `apps/web/src/` contains the string `open-notify.org` (a test that reads the source folder).
 - **Red first:** the parse, cache and grouping tests.
 - **Visual check:** panel open and closed.
 
@@ -57,3 +57,7 @@ Reuse the cache helper from F003 (generalise it with a TTL parameter). Use a nat
 ## Open questions and dependencies
 - The upstream list appears stale. Accept with the visible note, or look for another source later?
 - Depends on F003's cache pattern.
+
+## Implementation notes
+- The crew list from Open Notify is out of date (a 2024 crew); the panel says so.
+- Visual check: panel open and closed with mouse and keyboard.

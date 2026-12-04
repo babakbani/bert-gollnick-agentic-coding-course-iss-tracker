@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Simple self-made ISS icon: truss, two pairs of solar arrays, central modules. -->
+  <g fill="none" stroke="#ffffff" stroke-width="3">
+    <line x1="14" y1="64" x2="114" y2="64"/>
+  </g>
+  <g fill="#f5c542" stroke="#ffffff" stroke-width="2">
+    <rect x="14" y="26" width="16" height="32"/><rect x="14" y="70" width="16" height="32"/>
+    <rect x="98" y="26" width="16" height="32"/><rect x="98" y="70" width="16" height="32"/>
+  </g>
+  <g fill="#e5e7eb" stroke="#ffffff" stroke-width="2">
+    <rect x="52" y="52" width="24" height="24" rx="4"/>
+    <rect x="58" y="36" width="12" height="16"/><rect x="58" y="76" width="12" height="16"/>
+  </g>
+</svg>

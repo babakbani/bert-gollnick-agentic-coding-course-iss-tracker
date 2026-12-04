@@ -1,6 +1,6 @@
 # F006: Resilience notice
 
-**Status:** Draft
+**Status:** Implemented (2026-12-04)
 **Created:** 2026-12-04
 **Related specs:** F003, F004, F005
 
@@ -24,7 +24,7 @@ As a visitor, I want to know when the position shown is not live so that I do no
 ## Acceptance criteria
 - [ ] Stopping the `api` container shows the failure notice within 10 s.
 - [ ] Starting it again hides the notice within 10 s.
-- [ ] A stale response shows the stale message with the time from `fetchedAt`.
+- [x] A stale response shows the stale message with the time from `fetchedAt`.
 - [ ] The globe stays rendered during failures.
 
 ## Affected files
@@ -42,12 +42,12 @@ As a visitor, I want to know when the position shown is not live so that I do no
 - **Level:** unit
 - **Runner and location:** Vitest, `apps/web/src/data/connectionState.test.ts`
 - **Cases:**
-  - [ ] From `ok`, an HTTP 503 event gives `down`.
-  - [ ] From `ok`, a network error event gives `down`.
-  - [ ] From `down`, a fresh response gives `ok` (notice hidden).
-  - [ ] A response with `stale: true` gives `stale` carrying its `fetchedAt`.
-  - [ ] From `stale`, a fresh response gives `ok`.
-  - [ ] `noticeText({kind:"down"})` is the failure message; `noticeText({kind:"ok"})` is `null`.
+  - [x] From `ok`, an HTTP 503 event gives `down`.
+  - [x] From `ok`, a network error event gives `down`.
+  - [x] From `down`, a fresh response gives `ok` (notice hidden).
+  - [x] A response with `stale: true` gives `stale` carrying its `fetchedAt`.
+  - [x] From `stale`, a fresh response gives `ok`.
+  - [x] `noticeText({kind:"down"})` is the failure message; `noticeText({kind:"ok"})` is `null`.
 - **Red first:** all state transition tests.
 - **Visual check:** stop and start the `api` container with `docker compose stop api` / `start api`.
 
@@ -56,3 +56,7 @@ Replace the one-off health check in `main.ts` with this state. The `#status` spa
 
 ## Open questions and dependencies
 - Depends on F003 (stale flag and 503) and F004 (polling client).
+
+## Implementation notes
+- The header status pill shows the same state (live, stale, offline).
+- Visual check: `docker compose stop api` shows the failure notice, `docker compose start api` hides it.

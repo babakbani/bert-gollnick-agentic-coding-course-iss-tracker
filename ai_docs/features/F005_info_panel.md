@@ -1,6 +1,6 @@
 # F005: Info panel
 
-**Status:** Draft
+**Status:** Implemented (2026-12-04)
 **Created:** 2026-12-04
 **Related specs:** F003, F004, F006
 
@@ -25,9 +25,9 @@ As a visitor, I want to read the ISS's exact position and speed so that I unders
 
 ## Acceptance criteria
 - [ ] The panel shows all six fields within 5 s of load.
-- [ ] Lat/lon show 2 decimals with hemisphere letters.
-- [ ] Speed shows a thousands separator.
-- [ ] `visibility: "eclipsed"` shows "Eclipsed".
+- [x] Lat/lon show 2 decimals with hemisphere letters.
+- [x] Speed shows a thousands separator.
+- [x] `visibility: "eclipsed"` shows "Eclipsed".
 - [ ] The panel is readable at a window width of 375 px.
 
 ## Affected files
@@ -47,12 +47,12 @@ As a visitor, I want to read the ISS's exact position and speed so that I unders
 - **Level:** unit
 - **Runner and location:** Vitest, `apps/web/src/ui/format.test.ts`
 - **Cases:**
-  - [ ] `formatLat(51.5074)` is `"51.51° N"`; `formatLat(-33.8688)` is `"33.87° S"`; `formatLat(0)` is `"0.00° N"`.
-  - [ ] `formatLon(-0.1278)` is `"0.13° W"`; `formatLon(151.2093)` is `"151.21° E"`.
-  - [ ] `formatSpeed(27582.448787559)` is `"27,582 km/h"`.
-  - [ ] `formatAltitude(418.01742960966)` is `"418 km"`; `formatAltitude(1234.6)` is `"1,235 km"`.
-  - [ ] `formatVisibility("daylight")` is `"Daylight"`; `formatVisibility("eclipsed")` is `"Eclipsed"`; an unknown value is `"Unknown"`.
-  - [ ] `formatTime(new Date(2026, 11, 4, 9, 5, 7))` is `"09:05:07"`.
+  - [x] `formatLat(51.5074)` is `"51.51° N"`; `formatLat(-33.8688)` is `"33.87° S"`; `formatLat(0)` is `"0.00° N"`.
+  - [x] `formatLon(-0.1278)` is `"0.13° W"`; `formatLon(151.2093)` is `"151.21° E"`.
+  - [x] `formatSpeed(27582.448787559)` is `"27,582 km/h"`.
+  - [x] `formatAltitude(418.01742960966)` is `"418 km"`; `formatAltitude(1234.6)` is `"1,235 km"`.
+  - [x] `formatVisibility("daylight")` is `"Daylight"`; `formatVisibility("eclipsed")` is `"Eclipsed"`; an unknown value is `"Unknown"`.
+  - [x] `formatTime(new Date(2026, 11, 4, 9, 5, 7))` is `"09:05:07"`.
 - **Red first:** all format tests.
 - **Visual check:** panel layout at desktop and 375 px widths.
 
@@ -61,3 +61,6 @@ Create the field elements once and set `textContent` on updates. Use `Intl.Numbe
 
 ## Open questions and dependencies
 - Depends on F003 and the polling client from F004.
+
+## Implementation notes
+- Visual checks: panel layout at desktop and 375 px widths.

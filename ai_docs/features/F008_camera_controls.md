@@ -1,6 +1,6 @@
 # F008: Camera controls
 
-**Status:** Draft
+**Status:** Implemented (2026-12-04)
 **Created:** 2026-12-04
 **Related specs:** F001, F004
 
@@ -23,7 +23,7 @@ As a visitor, I want to rotate, zoom and follow the ISS with mouse or keys so th
 
 ## Acceptance criteria
 - [ ] Each listed key performs its action.
-- [ ] Zooming never goes closer than 1.3 R or further than 10 R.
+- [x] Zooming never goes closer than 1.3 R or further than 10 R.
 - [ ] `F` keeps the ISS centred as it moves; dragging stops following.
 - [ ] `R` returns the camera to its starting position.
 
@@ -42,12 +42,12 @@ As a visitor, I want to rotate, zoom and follow the ISS with mouse or keys so th
 - **Level:** unit
 - **Runner and location:** Vitest, `apps/web/src/controls.test.ts`
 - **Cases:**
-  - [ ] `keyToAction("ArrowLeft")` and `keyToAction("a")` both give `orbitLeft`.
-  - [ ] `keyToAction("+")` and `keyToAction("=")` give `zoomIn`; `"-"` gives `zoomOut`.
-  - [ ] `keyToAction("f")` gives `toggleFollow`; `"r"` gives `reset`; `"q"` gives `null`.
-  - [ ] `applyAction("zoomIn", target)` calls the target's `dolly` with a factor below 1; `zoomOut` above 1 (fake target with `vi.fn()`).
-  - [ ] `clampDistance(0.5, 1.3, 10)` is 1.3; `clampDistance(50, 1.3, 10)` is 10; `clampDistance(4, 1.3, 10)` is 4.
-  - [ ] A keydown whose target is an `<input>` is ignored.
+  - [x] `keyToAction("ArrowLeft")` and `keyToAction("a")` both give `orbitLeft`.
+  - [x] `keyToAction("+")` and `keyToAction("=")` give `zoomIn`; `"-"` gives `zoomOut`.
+  - [x] `keyToAction("f")` gives `toggleFollow`; `"r"` gives `reset`; `"q"` gives `null`.
+  - [x] `applyAction("zoomIn", target)` calls the target's `dolly` with a factor below 1; `zoomOut` above 1 (fake target with `vi.fn()`).
+  - [x] `clampDistance(0.5, 1.3, 10)` is 1.3; `clampDistance(50, 1.3, 10)` is 10; `clampDistance(4, 1.3, 10)` is 4.
+  - [x] A keydown whose target is an `<input>` is ignored.
 - **Red first:** the key map and `clampDistance` tests.
 - **Visual check:** follow mode in the browser.
 
@@ -56,3 +56,7 @@ Keep `controls.ts` free of three.js: it maps keys to action names and calls meth
 
 ## Open questions and dependencies
 - Depends on F004 for follow mode.
+
+## Implementation notes
+- Follow mode points the camera from the Earth's centre through the marker; any mouse drag ends it.
+- Visual checks: each key, follow mode, reset.

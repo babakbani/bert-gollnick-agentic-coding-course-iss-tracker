@@ -1,4 +1,34 @@
 html, body { margin: 0; height: 100%; background: #000; color: #e5e7eb; font-family: system-ui, sans-serif; overflow: hidden; }
 #app { position: fixed; inset: 0; }
-#hud { position: fixed; top: 12px; left: 12px; padding: 6px 10px; background: rgb(0 0 0 / 0.6); border-radius: 6px; font-size: 14px; }
-#status { opacity: 0.7; margin-left: 8px; }
+.panel, #hud, #info, #astros details, #hint, #notice { background: rgb(10 14 25 / 0.78); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 8px; backdrop-filter: blur(4px); }
+#hud { position: fixed; top: 12px; left: 12px; padding: 6px 10px; font-size: 14px; font-weight: 600; }
+#status { font-weight: 400; opacity: 0.7; margin-left: 8px; }
+
+#toolbar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+#toolbar button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; cursor: pointer; color: #e5e7eb; background: rgb(10 14 25 / 0.78); border: 1px solid rgb(255 255 255 / 0.3); }
+#toolbar button[aria-pressed="true"] { background: #2563eb; border-color: #60a5fa; color: #fff; }
+#toolbar button:focus-visible { outline: 2px solid #facc15; outline-offset: 2px; }
+
+#notice { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); padding: 8px 14px; font-size: 14px; color: #fde68a; border-color: #f59e0b; }
+#notice[data-kind="down"] { color: #fecaca; border-color: #ef4444; }
+
+#info { position: fixed; top: 12px; right: 12px; padding: 10px 14px; font-size: 13px; min-width: 210px; }
+#info dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+#info dt { opacity: 0.65; }
+#info dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+#astros { position: fixed; bottom: 12px; left: 12px; max-width: 280px; font-size: 13px; }
+#astros details { padding: 8px 12px; }
+#astros summary { cursor: pointer; font-weight: 600; }
+#astros h3 { font-size: 12px; margin: 10px 0 4px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.05em; }
+#astros ul { margin: 0; padding-left: 18px; }
+#astros .note { font-size: 11px; opacity: 0.6; margin: 8px 0 0; }
+
+#hint { position: fixed; bottom: 12px; right: 12px; margin: 0; padding: 6px 10px; font-size: 12px; opacity: 0.75; }
+
+@media (max-width: 640px) {
+  #toolbar { top: 52px; }
+  #notice { top: 96px; }
+  #info { top: auto; bottom: 12px; right: 12px; min-width: 0; }
+  #hint { display: none; }
+}

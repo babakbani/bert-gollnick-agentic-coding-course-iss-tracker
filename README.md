@@ -25,4 +25,8 @@ Each image runs its typecheck and unit tests during the build, so a failing test
 - [CelesTrak](https://celestrak.org/): TLE orbital elements for NORAD 25544
 - [Open Notify](http://open-notify.org/): people in space
 
+## Credits
+
+- Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain. Stored at 3840 x 1920 in `apps/web/public/textures/earth_blue_marble.jpg`.
+
 See `CLAUDE.md` and `ai_docs/cookbook.md` for the workflow and conventions.
