@@ -25,15 +25,25 @@ Open **http://localhost:8081**. To stop it:
 - **Logs:** `docker compose logs -f api` shows any upstream failures.
 - **Vercel:** the deployed frontend shows the globe, day/night and the Sky layer. Live ISS data, orbits, the crew list, debris and satellites need the API, which currently runs only in Docker.
 
-### Develop without Docker
+### Developing without Docker (optional)
 
-Needs Node.js 22.
+This project was built and run with Docker (above). If you are developing without Docker, you need Node.js 22 and two terminals, because each `npm run dev` keeps running:
 
 ```bash
-(cd services/api && npm install && npm run dev)   # API on :8000
-(cd apps/web && npm install && npm run dev)       # http://localhost:5173, proxies /api to :8000
-./scripts/test.sh                                 # typecheck + tests for both apps
-./scripts/test.sh --docker                        # the same, inside the Docker images
+# Terminal 1: the API on port 8000, restarts when you edit a file
+cd services/api && npm install && npm run dev
+
+# Terminal 2: the web app on http://localhost:5173, forwards /api to port 8000
+cd apps/web && npm install && npm run dev
+```
+
+In this mode the Debris and Satellites layers do not work yet: their SQLite cache is set up for the Docker volume (`/data`). Everything else works.
+
+To run the typecheck and all tests, with or without Docker:
+
+```bash
+./scripts/test.sh            # on your machine (needs Node.js 22)
+./scripts/test.sh --docker   # inside the Docker images
 ```
 
 ## Features
