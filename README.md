@@ -271,51 +271,28 @@ This was a training project for an agentic coding course. Claude Code wrote the 
 
 ### The workflow at a glance
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "transparent", "primaryColor": "#f5a524", "primaryTextColor": "#0b0c10", "primaryBorderColor": "#c97f00", "lineColor": "#8a8a8a", "edgeLabelBackground": "#ffffff", "clusterBkg": "transparent", "clusterBorder": "#f5a524", "fontFamily": "Inter, Arial, sans-serif"}}}%%
-flowchart LR
-    plan["<b>1. Plan</b><br/>cookbook, backlog<br/>CLAUDE.md + rules"]
-    design["<b>2. Design</b><br/>Claude Design<br/>pick a direction"]
-
-    subgraph sprint ["Sprint loop: one feature at a time"]
-        direction LR
-        spec["<b>3. Spec</b><br/>/create-feature<br/>tests named up front"]
-        build["<b>4. Build</b><br/>/implement-feature<br/>TDD: red, green, refactor"]
-        ci["<b>5. Verify (CI)</b><br/>full suite + typecheck<br/>in the Docker build"]
-        cd["<b>6. Release (CD)</b><br/>commit + push<br/>Vercel deploys"]
-        review["<b>7. Review</b><br/>check in the browser<br/>feedback, new ideas"]
-        spec --> build --> ci --> cd --> review
-        ci -.->|"red test"| build
-        review -.->|"next feature"| spec
-    end
-
-    final["<b>Final product</b><br/>README + demo"]
-
-    plan --> design --> spec
-    review --> final
-
-    classDef box fill:#f5a524,stroke:#c97f00,stroke-width:1px,color:#0b0c10
-    class plan,design,spec,build,ci,cd,review,final box
-    style sprint fill:transparent,stroke:#f5a524,stroke-width:1px,stroke-dasharray:5 5,color:#8a8a8a
-    linkStyle default stroke:#8a8a8a,stroke-width:2px
-```
+![Workflow: from spec to production with Scrum sprints, Claude Code and agentic coding. Plan, Design and the Product backlog lead into an AI-Sprint of Sprint planning, Sprint backlog, Build, Verify (CI), Increment (CD) and Sprint review, with a Sprint retro loop back to planning, a red-test loop from Verify to Build, a daily scrum, and review feedback returning to the backlog as new specs](docs/images/workflow-scrum-sprints.png)
 
 How it maps:
-- **Software development lifecycle:** plan, design, build, test, release, review.
-- **CI/CD:** every Docker build runs the typecheck and all tests, so a red test stops the build (CI). Every push to `main` deploys the frontend on Vercel (CD).
-- **Sprint loop:** steps 3 to 7 repeat for each feature; dotted arrows are the loops back.
+- **Scrum** ([what is a Sprint](https://www.scrum.org/resources/what-is-a-sprint-in-scrum)): the specs are the **product backlog**. Each **AI-Sprint** picks some of them in **sprint planning**, builds them, and ends with a **sprint review** and a **sprint retro**. Review feedback becomes new specs; the retro improves how Claude works (CLAUDE.md, skills, rules).
+- **Scrum team:** you are the product owner; Claude Code and its agents are the developers. The **daily scrum** is Claude's status report after each feature.
+- **CI/CD:** every Docker build runs the typecheck and all tests, so a red test stops the build (CI). Every push to `main` deploys the frontend on Vercel (CD). Running the tests on GitHub as well (GitHub Actions) is the next step, proposed as spec F020.
+- **Definition of done:** the spec's tests are green, the typecheck is clean, and the spec is ticked.
 
 **Agentic coding practices at each step:**
 
 | Step | Practice |
 |---|---|
-| Plan | Give Claude context, not just a request: a lean `CLAUDE.md`, the cookbook, and clear rules (no secrets in the browser, no new dependencies without asking). |
-| Design | Ask for several options, compare them, then decide yourself. |
-| Spec | Spec before code: one feature per spec, concrete tests with hard-coded expected values, open questions answered by a person. |
-| Build | Test-driven: watch the test fail first, then write the smallest code that passes. Hand specialist work to agents (`test-engineer`, `threejs-specialist`). Stay in scope. |
-| Verify | Evidence, not claims: show test and typecheck output before calling anything done. |
-| Release | Small commits that name the feature (`feat(F014-F018): ...`). No secrets in commits. |
-| Review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
+| 1. Plan | Give Claude context, not just a request: a lean `CLAUDE.md`, the cookbook, and clear rules (no secrets in the browser, no new dependencies without asking). |
+| 2. Design | Ask for several options, compare them, then decide yourself. |
+| 3. Product backlog | Spec before code: one feature per spec, concrete tests with hard-coded expected values. |
+| 4. Sprint planning | Set the sprint goal, answer the specs' open questions, and split the work into phases so no session overloads Claude's context window. |
+| 5. Sprint backlog | One spec at a time. |
+| 6. Build | Test-driven: watch the test fail first, then write the smallest code that passes. Hand specialist work to agents (`test-engineer`, `threejs-specialist`) and pick the model for the job. Stay in scope. |
+| 7. Verify (CI) | Evidence, not claims: show test and typecheck output before calling anything done. |
+| 8. Increment (CD) | Small commits that name the feature (`feat(F014-F018): ...`). No secrets in commits. |
+| 9. Sprint review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
+| Sprint retro | Turn lessons into rules: update `CLAUDE.md`, the skills and the settings. |
 
 ### 1. Set up the project for Claude
 
@@ -395,3 +372,7 @@ To have Claude work on pull requests, there are three options:
 This project is not affiliated with or endorsed by NASA.
 
 See `CLAUDE.md` and `ai_docs/cookbook.md` for the workflow and conventions.
+
+## References
+
+- Scrum.org, [What is a Sprint in Scrum?](https://www.scrum.org/resources/what-is-a-sprint-in-scrum): the sprint, sprint planning, daily scrum, review and retrospective that the workflow diagram follows.
