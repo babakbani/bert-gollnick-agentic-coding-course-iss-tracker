@@ -90,12 +90,42 @@ No API keys are needed anywhere. If one is added later, it goes in `.env` (git-i
 | `R` | Reset the view |
 | Hover a dot (tap on touch screens) | Identify a satellite or debris piece; `Esc` hides the card |
 
-## Data sources
+## Tools used
 
-- [Where the ISS at?](https://wheretheiss.at/w/developer): live ISS position (rate limit 350 requests per 5 minutes; polled at most every 5 s by the API).
-- [CelesTrak](https://celestrak.org/): ISS orbital elements, satellite and debris groups (refreshed at most every 2 hours) and the satellite catalogue (daily). Please respect CelesTrak's [usage guidance](https://celestrak.org/NORAD/documentation/gp-data-formats.php).
-- [Open Notify](http://open-notify.org/): people in space. It can lag behind real crew changes.
-- Sun, Moon and planets are computed in the browser from published formulas (JPL *Approximate Positions of the Planets*, a low-precision lunar series) and checked against [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
+### External APIs
+
+All of them are free and need no API key. Only our API server calls them (see [Architecture and project constraints](#architecture-and-project-constraints)).
+
+| API | What we use from it | Features |
+|---|---|---|
+| [Where the ISS at?](https://wheretheiss.at/w/developer) `/v1/satellites/25544` | Live latitude, longitude, altitude, speed and visibility (daylight or eclipsed), as JSON over HTTPS | F003 to F006: ISS marker, info panel, stale notice. Rate limit 350 requests per 5 minutes; we poll at most every 5 s. |
+| [CelesTrak](https://celestrak.org/) GP data, `CATNR=25544` | The ISS's current orbital elements (TLE text) | F007: orbit trail and predicted orbit; the marker's fallback motion when live data is down |
+| CelesTrak GP groups (`visual`, `gps-ops`, `oneweb`, `starlink`, `active`, four debris groups) | TLEs for up to about 15,800 satellites and about 2,700 debris pieces | F014 to F016: Satellites and Debris layers, refreshed at most every 2 hours as CelesTrak [asks](https://celestrak.org/NORAD/documentation/gp-data-formats.php) |
+| CelesTrak satellite catalogue (`satcat.csv`) | Object type, owner country, launch date, status, apogee, perigee and inclination for 71,000 objects | F017: hover card. Downloaded once a day and stored in SQLite. |
+| [Open Notify](http://open-notify.org/) `astros.json` | Names of the people in space and their craft, as JSON over HTTP only | F010: people in space panel. It can lag behind real crew changes. |
+| [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) | Reference positions of the Moon and planets, fetched once while writing tests | F018: hard-coded expected values in the Sky tests. The app itself does not call it; it computes positions in the browser from JPL's *Approximate Positions of the Planets* and a low-precision lunar formula. |
+
+### Development tools
+
+| Tool | What we used it for |
+|---|---|
+| **Claude Code** (Opus 5.5) | Wrote the specs, tests and code through the `/create-feature` and `/implement-feature` skills, ran the tests, Docker, git and pushes |
+| **Claude Design** | Three UI directions to compare; we picked B, Quiet Glass |
+| **VS Code** with WSL | Reading and reviewing files. Opened from the Ubuntu (WSL) terminal with `code .` in the repo folder, so VS Code works directly on the Linux files. |
+| **Orca** | One window for the project: terminals, Claude Code sessions, the file tree and parallel workspaces side by side |
+| **WSL (Ubuntu)** on Windows | The Linux environment where the code, Node, git and Claude Code run |
+| **Docker Desktop** | Runs the `web` (nginx) and `api` (Node) containers with `docker compose` |
+| **Git and GitHub** | Version control and this repository |
+| **Vercel** | Hosts the frontend; deploys automatically on every push to `main` |
+| **Node.js 22, Vite, Vitest, TypeScript** | Runtime, dev server and bundler, test runner, and type checking |
+
+**Orca:** terminals, a Claude Code session and the file tree for this repo, side by side.
+
+![Orca with a terminal, a Claude Code session reporting F019 results, and the project file tree](docs/images/tool-orca.png)
+
+**VS Code** (opened from WSL with `code .`), here showing the `/implement-feature` skill.
+
+![VS Code connected to WSL Ubuntu, with the implement-feature SKILL.md open and the feature specs in the explorer](docs/images/tool-vscode.png)
 
 ## Architecture and project constraints
 
