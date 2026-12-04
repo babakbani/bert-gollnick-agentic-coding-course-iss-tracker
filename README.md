@@ -66,11 +66,7 @@ Debris, Satellites and Sky start off; turn them on in the toolbar.
 
 ### Live data: what is polled, and how
 
-```
-browser ──HTTP, same origin──> nginx (web) ──/api/──> Express API (Node 22) ──HTTPS/HTTP──> wheretheiss.at, CelesTrak, Open Notify
-```
-
-The browser never calls a third-party API. It asks our own server, and the Express API fetches from the outside services using Node's built-in `fetch`, keeps a cached copy, and fetches again only when the copy is older than its limit and someone asks for it. So many open tabs still cause at most one upstream call per period.
+The browser asks only our own server; the Express API fetches from the outside services (see [Architecture and project constraints](#architecture-and-project-constraints)). The API keeps a cached copy of each source and fetches again only when the copy is older than its limit and someone asks for it, so many open tabs still cause at most one upstream call per period.
 
 | Data | Upstream API | Protocol and format | Browser asks our API | API refreshes upstream | API key | Cost and terms |
 |---|---|---|---|---|---|---|
@@ -100,6 +96,57 @@ No API keys are needed anywhere. If one is added later, it goes in `.env` (git-i
 - [CelesTrak](https://celestrak.org/): ISS orbital elements, satellite and debris groups (refreshed at most every 2 hours) and the satellite catalogue (daily). Please respect CelesTrak's [usage guidance](https://celestrak.org/NORAD/documentation/gp-data-formats.php).
 - [Open Notify](http://open-notify.org/): people in space. It can lag behind real crew changes.
 - Sun, Moon and planets are computed in the browser from published formulas (JPL *Approximate Positions of the Planets*, a low-precision lunar series) and checked against [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
+
+## Architecture and project constraints
+
+### How a request flows
+
+```
+                      Docker Compose
+                 ┌──────────────────────────────────────────────────────────────┐
+browser ──HTTP──>│ web: nginx :8081 ──/api/──> api: Express (Node 22) :8000     │──HTTPS/HTTP──> wheretheiss.at
+ (three.js app)  │  serves the built app,      fetches, caches (memory + SQLite)│               CelesTrak
+                 │  texture, font, icons                                        │               Open Notify
+                 └──────────────────────────────────────────────────────────────┘
+```
+
+1. **The browser** loads the page, scripts, Earth texture, font and icons from nginx, then calls only `/api/...` on the same address, for example `/api/iss` every 5 seconds.
+2. **nginx** serves those files and passes anything under `/api/` to the API container. The API port is not published, so it can only be reached through nginx.
+3. **The Express API** is the only part that talks to the outside world. It fetches, caches and returns the data, marked `stale` if the outside service is down, or HTTP 503 if it has nothing stored.
+
+**Exceptions:**
+- **Computed in the browser, no network:** the Sun, Moon and planets, day/night, and the satellite and debris dot positions. The dots are computed from orbit data the browser already got from our API.
+- **Local development:** with `npm run dev`, Vite's dev server takes nginx's place and forwards `/api` to the API on port 8000.
+- **Vercel:** only the frontend is deployed, so `/api/...` gets no answer there and the app shows its "unavailable" notice. It still never calls the outside services itself.
+
+### Project constraints
+
+These rules come from the course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md)) and [`CLAUDE.md`](CLAUDE.md). Claude follows them on every change.
+
+**Architecture**
+- The browser never calls a third-party API; every outside call goes through `services/api`. This avoids mixed-content and CORS problems and lets all viewers share one cache.
+- Secrets live only in `.env` (git-ignored; template `.env.example`) and are read only by `services/api`. They never go into `apps/web` or a `VITE_*` variable, because anything there is shipped to the browser. No API key is needed today.
+- Respect the outside services' limits: wheretheiss.at allows 350 requests per 5 minutes; CelesTrak asks for each data set at most once every 2 hours.
+
+**Stack**
+- Frontend: Vite and strict TypeScript with three.js, and no UI framework (plain HTML and CSS for panels).
+- Backend: Node 22 and Express 5 in TypeScript, run directly by Node with no build step.
+- No new dependencies without asking first. Runtime dependencies are only `three` and `satellite.js` (web) and `express` (API); SQLite is built into Node, and the Inter font is self-hosted.
+- Runs with one command, `docker compose up --build`. The images run the typecheck and all tests, so a red test stops the build.
+
+**3D conventions**
+- One coordinate rule, pinned by tests: `x = r cos(lat) cos(lon)`, `y = r sin(lat)`, `z = -r cos(lat) sin(lon)`. Latitude 0, longitude 0 is on +X and the North Pole on +Y.
+- The Earth never rotates in the scene; day and night come from moving the Sun. The texture is aligned to the formula, never the other way round.
+
+**Way of working**
+- Spec before code (`/create-feature`), then test-driven development (`/implement-feature`): failing test first, then code, then the full suite green.
+- Tests use hard-coded expected values, never values computed with the same formula as the code.
+- Evidence, not claims: test and typecheck output before anything is called done.
+- Stay in scope: extras become open questions, not code.
+- Feature branches and no commits to `main`. This rule was waived for the deadline (see [Decisions and trade-offs](#decisions-and-trade-offs)).
+
+**Scope**
+- Out of scope: user accounts, user databases, native mobile apps. The SQLite file is only a cache of public CelesTrak data, not a user database; adding it was a deliberate decision.
 
 ## Decisions and trade-offs
 
