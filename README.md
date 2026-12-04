@@ -234,38 +234,48 @@ This was a training project for an agentic coding course. Claude Code wrote the 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"background": "transparent", "primaryColor": "#f5a524", "primaryTextColor": "#0b0c10", "primaryBorderColor": "#c97f00", "lineColor": "#8a8a8a", "edgeLabelBackground": "#ffffff", "clusterBkg": "transparent", "clusterBorder": "#f5a524", "fontFamily": "Inter, Arial, sans-serif"}}}%%
 flowchart LR
-    start(("Start")) --> spec["Course spec<br/>cookbook.md"]
-    spec --> accounts["GitHub repo<br/>and Vercel account"]
-    accounts --> setup["Local repo<br/>git, .gitignore,<br/>CLAUDE.md, .claude/<br/>skills and agents,<br/>Docker scripts"]
-    setup --> rules["Constraints and rules<br/>spec first, TDD,<br/>no secrets in the browser"]
-    rules --> specs["/create-feature<br/>specs F001 to F019"]
-    specs --> design["Claude Design<br/>3 UI directions,<br/>pick B: Quiet Glass"]
-    design --> impl["/implement-feature FNNN"]
+    plan["<b>1. Plan</b><br/>cookbook, backlog<br/>CLAUDE.md + rules"]
+    design["<b>2. Design</b><br/>Claude Design<br/>pick a direction"]
 
-    subgraph tdd ["TDD loop for each feature"]
+    subgraph sprint ["Sprint loop: one feature at a time"]
         direction LR
-        red["RED<br/>write the spec's tests,<br/>watch them fail"] --> green["GREEN<br/>smallest code<br/>that passes"]
-        green --> refactor["REFACTOR<br/>tests stay green"]
-        refactor --> build["Full suite, typecheck,<br/>Docker build"]
-        build --> browser["Test in the browser<br/>localhost:8081"]
-        browser -.->|"bug or tweak"| red
-        browser --> push["Commit and push<br/>to main,<br/>Vercel deploys"]
+        spec["<b>3. Spec</b><br/>/create-feature<br/>tests named up front"]
+        build["<b>4. Build</b><br/>/implement-feature<br/>TDD: red, green, refactor"]
+        ci["<b>5. Verify (CI)</b><br/>full suite + typecheck<br/>in the Docker build"]
+        cd["<b>6. Release (CD)</b><br/>commit + push<br/>Vercel deploys"]
+        review["<b>7. Review</b><br/>check in the browser<br/>feedback, new ideas"]
+        spec --> build --> ci --> cd --> review
+        ci -.->|"red test"| build
+        review -.->|"next feature"| spec
     end
 
-    impl --> red
-    push --> more{"More<br/>features?"}
-    more -->|"yes"| impl
-    more -.->|"new idea"| specs
-    more -->|"no"| docs["README, screenshots,<br/>decisions"]
-    docs --> finish(("Final product<br/>to present"))
+    final["<b>Final product</b><br/>README + demo"]
+
+    plan --> design --> spec
+    review --> final
 
     classDef box fill:#f5a524,stroke:#c97f00,stroke-width:1px,color:#0b0c10
-    class start,spec,accounts,setup,rules,specs,design,impl,red,green,refactor,build,browser,push,more,docs,finish box
-    style tdd fill:transparent,stroke:#f5a524,stroke-width:1px,stroke-dasharray:5 5,color:#8a8a8a
+    class plan,design,spec,build,ci,cd,review,final box
+    style sprint fill:transparent,stroke:#f5a524,stroke-width:1px,stroke-dasharray:5 5,color:#8a8a8a
     linkStyle default stroke:#8a8a8a,stroke-width:2px
 ```
 
-Solid arrows are the main path; dotted arrows are the loops back (a bug found in the browser goes back to a failing test, and a new idea becomes a new spec).
+How it maps:
+- **Software development lifecycle:** plan, design, build, test, release, review.
+- **CI/CD:** every Docker build runs the typecheck and all tests, so a red test stops the build (CI). Every push to `main` deploys the frontend on Vercel (CD).
+- **Sprint loop:** steps 3 to 7 repeat for each feature; dotted arrows are the loops back.
+
+**Agentic coding practices at each step:**
+
+| Step | Practice |
+|---|---|
+| Plan | Give Claude context, not just a request: a lean `CLAUDE.md`, the cookbook, and clear rules (no secrets in the browser, no new dependencies without asking). |
+| Design | Ask for several options, compare them, then decide yourself. |
+| Spec | Spec before code: one feature per spec, concrete tests with hard-coded expected values, open questions answered by a person. |
+| Build | Test-driven: watch the test fail first, then write the smallest code that passes. Hand specialist work to agents (`test-engineer`, `threejs-specialist`). Stay in scope. |
+| Verify | Evidence, not claims: show test and typecheck output before calling anything done. |
+| Release | Small commits that name the feature (`feat(F014-F018): ...`). No secrets in commits. |
+| Review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
 
 ### 1. Set up the project for Claude
 
