@@ -271,12 +271,14 @@ This was a training project for an agentic coding course. Claude Code wrote the 
 
 ### The workflow at a glance
 
-![Workflow: from spec to production with Scrum sprints, Claude Code and agentic coding. Plan, Design and the Product backlog lead into an AI-Sprint of Sprint planning, Sprint backlog, Build, Verify (CI), Increment (CD) and Sprint review, with a Sprint retro loop back to planning, a red-test loop from Verify to Build, a daily scrum, and review feedback returning to the backlog as new specs](docs/images/workflow-scrum-sprints.png)
+![Workflow: from spec to production with Scrum sprints, Claude Code and agentic coding. Plan, Design and the Product backlog lead into an AI-Sprint of Sprint planning, Sprint backlog, Build, Verify locally, Push, CI, CD and Sprint review. A red arrow returns from CI to Build when CI fails and a dark green arrow goes from CI to CD when it passes; a Sprint retro loops back to planning, a daily scrum runs during the sprint, and review feedback returns to the backlog as new specs](docs/images/workflow-scrum-sprints-cicd.png)
+
+> **Note:** this project does not have step 9 (CI) yet, so the diagram draws it dashed. It is easy to add later as spec F020: a short GitHub Actions workflow that runs `./scripts/test.sh` on every push and pull request, so a failing test (red arrow) goes back to Build and only a passing one (dark green arrow) reaches production.
 
 How it maps:
 - **Scrum** ([what is a Sprint](https://www.scrum.org/resources/what-is-a-sprint-in-scrum)): the specs are the **product backlog**. Each **AI-Sprint** picks some of them in **sprint planning**, builds them, and ends with a **sprint review** and a **sprint retro**. Review feedback becomes new specs; the retro improves how Claude works (CLAUDE.md, skills, rules).
 - **Scrum team:** you are the product owner; Claude Code and its agents are the developers. The **daily scrum** is Claude's status report after each feature.
-- **CI/CD:** every Docker build runs the typecheck and all tests, so a red test stops the build (CI). Every push to `main` deploys the frontend on Vercel (CD). Running the tests on GitHub as well (GitHub Actions) is the next step, proposed as spec F020.
+- **CI/CD:** today every Docker build runs the typecheck and all tests on your machine (step 7), and every push to `main` deploys the frontend on Vercel (step 10). Step 9 would add the same checks on GitHub.
 - **Definition of done:** the spec's tests are green, the typecheck is clean, and the spec is ticked.
 
 **Agentic coding practices at each step:**
@@ -289,9 +291,11 @@ How it maps:
 | 4. Sprint planning | Set the sprint goal, answer the specs' open questions, and split the work into phases so no session overloads Claude's context window. |
 | 5. Sprint backlog | One spec at a time. |
 | 6. Build | Test-driven: watch the test fail first, then write the smallest code that passes. Hand specialist work to agents (`test-engineer`, `threejs-specialist`) and pick the model for the job. Stay in scope. |
-| 7. Verify (CI) | Evidence, not claims: show test and typecheck output before calling anything done. |
-| 8. Increment (CD) | Small commits that name the feature (`feat(F014-F018): ...`). No secrets in commits. |
-| 9. Sprint review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
+| 7. Verify locally | Evidence, not claims: show test and typecheck output before calling anything done. |
+| 8. Push | Small commits that name the feature (`feat(F014-F018): ...`). No secrets in commits. |
+| 9. CI (not built yet) | Let a machine repeat the checks on every push, so nothing reaches `main` untested. |
+| 10. CD | Deploy automatically, and only what passed: the definition of done is met. |
+| 11. Sprint review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
 | Sprint retro | Turn lessons into rules: update `CLAUDE.md`, the skills and the settings. |
 
 ### 1. Set up the project for Claude
