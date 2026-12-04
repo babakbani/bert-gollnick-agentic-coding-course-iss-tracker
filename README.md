@@ -229,6 +229,43 @@ The latitude and longitude of every object are always true; only the height is s
 
 This was a training project for an agentic coding course. Claude Code wrote the code; the person in charge set direction, made the decisions and reviewed the results. These are the steps we took.
 
+### The workflow at a glance
+
+```mermaid
+flowchart LR
+    start(("Start")) --> spec["Course spec<br/>cookbook.md"]
+    spec --> accounts["GitHub repo<br/>and Vercel account"]
+    accounts --> setup["Local repo<br/>git, .gitignore,<br/>CLAUDE.md, .claude/<br/>skills and agents,<br/>Docker scripts"]
+    setup --> rules["Constraints and rules<br/>spec first, TDD,<br/>no secrets in the browser"]
+    rules --> specs["/create-feature<br/>specs F001 to F019"]
+    specs --> design["Claude Design<br/>3 UI directions,<br/>pick B: Quiet Glass"]
+    design --> impl["/implement-feature FNNN"]
+
+    subgraph tdd ["TDD loop for each feature"]
+        direction LR
+        red["RED<br/>write the spec's tests,<br/>watch them fail"] --> green["GREEN<br/>smallest code<br/>that passes"]
+        green --> refactor["REFACTOR<br/>tests stay green"]
+        refactor --> build["Full suite, typecheck,<br/>Docker build"]
+        build --> browser["Test in the browser<br/>localhost:8081"]
+        browser -.->|"bug or tweak"| red
+        browser --> push["Commit and push<br/>to main,<br/>Vercel deploys"]
+    end
+
+    impl --> red
+    push --> more{"More<br/>features?"}
+    more -->|"yes"| impl
+    more -.->|"new idea"| specs
+    more -->|"no"| docs["README, screenshots,<br/>decisions"]
+    docs --> finish(("Final product<br/>to present"))
+
+    classDef terminal fill:#0b0c10,color:#ffffff,stroke:#f5a524,stroke-width:2px
+    classDef loop fill:#fff4dc,stroke:#f5a524,color:#0b0c10
+    class start,finish terminal
+    class red,green,refactor,build,browser,push loop
+```
+
+Solid arrows are the main path; dotted arrows are the loops back (a bug found in the browser goes back to a failing test, and a new idea becomes a new spec).
+
 ### 1. Set up the project for Claude
 
 - Borrowed the setup from an earlier project (a Kanban board): Docker scripts, a lean `CLAUDE.md`, skills in `.claude/skills/` and agent personas in `.claude/agents/`.
