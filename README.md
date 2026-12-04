@@ -101,6 +101,83 @@ No API keys are needed anywhere. If one is added later, it goes in `.env` (git-i
 - [Open Notify](http://open-notify.org/): people in space. It can lag behind real crew changes.
 - Sun, Moon and planets are computed in the browser from published formulas (JPL *Approximate Positions of the Planets*, a low-precision lunar series) and checked against [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
 
+## Decisions and trade-offs
+
+Some choices were not obvious. Here is what we picked, why, and what it costs.
+
+### Caching satellite and debris data in SQLite
+
+The Debris and Satellites layers need orbital data for up to about 15,800 objects, plus a 7 MB catalogue with owner, type and launch date for 71,000 objects. The API downloads these from CelesTrak and stores them in a SQLite file on a Docker volume (`sat-data`), using Node's built-in `node:sqlite`.
+
+**Why SQLite:**
+- **It respects CelesTrak's rules.** CelesTrak asks that each data set be downloaded at most once every 2 hours. Kept only in memory, the data would be lost on every restart and downloaded again too soon.
+- **Restarts are instant.** After `docker compose restart api`, the debris layer loaded from the stored copy in about 50 ms instead of a multi-second download.
+- **Joining is easy.** One SQL query matches each object's orbit with its catalogue entry (operator, country, launch date), which the hover card needs.
+- **No new dependency and no extra container.** SQLite is built into Node 22, so there is no database server to run.
+
+**Drawbacks:**
+- `node:sqlite` is still marked experimental in Node 22. It works, but Node prints a warning at start-up.
+- One SQLite file suits one API container. Running several API copies behind a load balancer would need a shared database such as Postgres.
+- Refreshing is lazy: data is downloaded only when someone asks and the stored copy is too old. The first request after it expires waits a few seconds for the download. If CelesTrak is down at that moment, the stored copy is served and marked `stale`.
+- The data lives on a Docker volume, so it does not exist on Vercel. Debris and Satellites only work in the Docker version.
+
+**Alternatives we did not choose:**
+- **Memory only:** simplest, but loses the data on restart and breaks the 2-hour rule.
+- **Postgres or Redis:** another container and dependency, more than a few megabytes of data needs.
+- **Browser storage (IndexedDB):** the browser would have to call CelesTrak directly, which the project rules forbid. It also cannot download the 7 MB catalogue without CORS headers.
+
+### How often we refresh data
+
+| Data | How often | Why |
+|---|---|---|
+| ISS position | Browser every 5 s; API at most every 5 s | Fresh enough that the marker never jumps far. Well inside wheretheiss.at's limit of 350 requests per 5 minutes. The marker glides between readings so the motion looks continuous. |
+| ISS orbit (TLE) | API at most every 2 h; browser every 30 min | TLEs change only a few times a day, and CelesTrak asks for at most one download every 2 hours. |
+| Satellite and debris orbits | At most every 2 h per group | Same CelesTrak guidance. |
+| Satellite catalogue | Once a day | Owner, type and launch date rarely change, and the file is large. |
+| People in space | Every hour | Crews change every few months, so an hour is plenty. |
+| Dot positions on screen | Once a second, in a Web Worker | Recalculating 15,800 orbits for every frame (60 times a second) would make the page stutter. Once a second in a background thread keeps it smooth. Objects move about 7.5 km in a second, too little to notice at this scale. |
+| Sun, Moon and planets | Every minute | They move slowly across the sky. |
+
+**When live ISS data fails:** the marker keeps moving along the orbit predicted from the TLE, and a notice says the data is out of date. wheretheiss.at is often slow (6 to 10 s per answer), so this happens more than you might expect.
+
+### Exaggerating altitudes
+
+At true scale the ISS orbits only about 420 km up, which is 7% of the Earth's radius. On screen it would sit almost on the surface, and the debris and satellites would form one thin shell. We stretch altitudes with one shared rule (`apps/web/src/orbit/displayRadius.ts`) that every object uses, including the ISS:
+- **Up to 2,000 km, heights are stretched 5 times.** That covers the ISS, Starlink, OneWeb and almost all the debris.
+- **Above 2,000 km, heights are compressed** on a logarithmic curve, so GPS and geostationary satellites stay on screen.
+
+| Object | Altitude | Shown at (Earth radius = 1) | True scale | 5x all the way |
+|---|---|---|---|---|
+| ISS | 418 km | 1.33 | 1.07 | 1.33 |
+| Fengyun-1C debris cloud | about 850 km | 1.67 | 1.13 | 1.67 |
+| Top of the 5x zone | 2,000 km | 2.57 | 1.31 | 2.57 |
+| GPS | 20,200 km | 6.50 | 4.17 | 16.85 (off screen) |
+| Geostationary | 35,786 km | 7.47 | 6.62 | 29.09 (off screen) |
+
+**Advantages:**
+- The ISS clearly floats above the Earth, and layers at different heights are visibly apart.
+- The real order is always kept: the ISS really is below the Fengyun-1C debris cloud, and GPS really is below geostationary.
+- Because every object uses the same rule, the ISS and the debris and satellites around it stay correct relative to each other. The rule is pinned by tests.
+
+**Drawbacks:**
+- Distances are not to scale, so the debris shell looks thicker and the orbits look wider than they are.
+- Above 2,000 km heights are compressed, so GPS looks closer to geostationary orbit than it really is.
+- The altitude shown in the info panel is the real one (about 420 km), not the stretched one used for drawing.
+
+The latitude and longitude of every object are always true; only the height is stretched. The Sun, Moon and planets follow the same idea: their directions are real, but their distances and sizes are not.
+
+### Other decisions
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| Node/Express instead of the brief's Python/FastAPI | One language (TypeScript) and one test runner (Vitest) everywhere; the existing setup carried over | Departs from the course brief |
+| A server in between instead of the browser calling APIs | No mixed-content or CORS problems (Open Notify is HTTP only), one cache shared by all viewers, and any future keys stay on the server | One more service to run, and Vercel alone cannot host it |
+| Debris, Satellites and Sky off by default | Keeps the first view fast and uncluttered, especially on phones | Users have to discover the toolbar buttons |
+| "Brightest" as the default satellite group (155 objects) | Starlink makes up most of the 15,800 active satellites; "All active" is mostly Starlink and the heaviest to draw | You have to pick other groups yourself |
+| Operator names from a small lookup table | The catalogue gives only the country (e.g. US), not the company (SpaceX) | Covers the big constellations; other objects show only their country |
+| Pushing straight to `main` without pull requests | A 2pm deadline | No review step before changes went live on Vercel |
+| Our own ISS icon as the favicon instead of the NASA logo | NASA restricts its logo to official use, and the site is public | None |
+
 ## How we built this with Claude
 
 This was a training project for an agentic coding course. Claude Code wrote the code; the person in charge set direction, made the decisions and reviewed the results. These are the steps we took.
