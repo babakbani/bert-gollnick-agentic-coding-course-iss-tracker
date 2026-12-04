@@ -40,29 +40,48 @@ Needs Node.js 22.
 
 Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was built test-first.
 
-| | Feature | What you get |
-|---|---|---|
-| F001 | Globe | NASA Blue Marble Earth, starfield, lighting; resizes with the window |
-| F002 | Coordinates | Tested lat/lon/altitude to 3D conversion that everything else uses |
-| F003 | ISS API | `/api/iss` with a 5 s cache; serves the last good value marked stale if the upstream is down |
-| F004 | Live ISS marker | Updated every 5 s and glides smoothly in between |
-| F005 | Info panel | Latitude, longitude, altitude, speed, sunlight and last-updated time |
-| F006 | Resilience notice | A notice when live data is stale or unavailable; the marker keeps moving on its predicted orbit |
-| F007 | Orbit paths | Trail of recent positions and the predicted next orbit (satellite.js) |
-| F008 | Camera controls | Mouse and keyboard orbit, zoom, follow the ISS, reset |
-| F009 | Day/night | The real Sun lights the Earth, with a night side |
-| F010 | People in space | Collapsible panel listing who is in space, grouped by craft |
-| F011 | Layer toggles | Toolbar buttons to show or hide each layer; choices are remembered |
-| F012 | Quiet Glass UI | Frosted-glass panels, amber accent, Inter font |
-| F013 | Spacewalk | A cartoon astronaut tethered to the ISS |
-| F014 | Satellite data | `/api/satellites`: CelesTrak orbits and catalogue cached in SQLite |
-| F015 | Debris | About 2,700 debris pieces from four major break-ups, at their true relative altitudes |
-| F016 | Satellites | Pick a group: Brightest, GPS, OneWeb, Starlink or All active (about 15,800) |
-| F017 | Hover card | Hover over a dot for its name, operator (e.g. SpaceX), country, status, launch date and orbit |
-| F018 | Sky | Sun, Moon and planets in their real directions right now |
-| F019 | Mobile mode | Compact layout on phones; heavy layers start off there |
+| | Feature | What you get | Data and tech |
+|---|---|---|---|
+| F001 | Globe | NASA Blue Marble Earth, starfield, lighting; resizes with the window | three.js sphere with a 3840 x 1920 public-domain texture served by nginx; 3,000 stars generated in the browser |
+| F002 | Coordinates | Tested lat/lon/altitude to 3D conversion that everything else uses | Pure TypeScript in `geo.ts`, no network; pinned by a mutation check |
+| F003 | ISS API | `GET /api/iss`: the current ISS position | Express calls wheretheiss.at over HTTPS (JSON), caches 5 s, 15 s timeout, one retry; on failure serves the last value with `stale: true`, or HTTP 503 if it has none |
+| F004 | Live ISS marker | The ISS moves on the globe, gliding between updates | The browser polls `/api/iss` every 5 s (`fetch`, JSON, same origin) and eases the marker between readings |
+| F005 | Info panel | Latitude, longitude, altitude (km), speed (km/h), sunlight (daylight or eclipsed) and last-updated time | Uses the same 5 s `/api/iss` reading as F004 (no extra calls); all values come from wheretheiss.at, formatted in the browser |
+| F006 | Resilience notice | A notice when live data is stale or unavailable | When `/api/iss` fails or is stale, the marker keeps moving along the orbit predicted from the TLE |
+| F007 | Orbit paths | Trail of the last 90 minutes and the predicted next orbit | `GET /api/iss/tle` (CelesTrak TLE, cached 2 h); the browser runs SGP4 with satellite.js, refreshes the TLE every 30 min and the prediction every 10 min |
+| F008 | Camera controls | Mouse and keyboard orbit, zoom, follow the ISS, reset | three.js OrbitControls plus a tested key map |
+| F009 | Day/night | The real Sun lights the Earth, with a night side | Sun position computed in the browser from the clock, every minute; no network |
+| F010 | People in space | Collapsible panel listing who is in space, grouped by craft | `GET /api/astros`: Open Notify, cached 1 h; the browser asks once an hour |
+| F011 | Layer toggles | Toolbar buttons to show or hide each layer | Choices saved in `localStorage` |
+| F012 | Quiet Glass UI | Frosted-glass panels, amber accent, Inter font | CSS design tokens from the Claude Design file; self-hosted font |
+| F013 | Spacewalk | A cartoon astronaut tethered to the ISS | Self-made SVG sprite, animated per frame |
+| F014 | Satellite data | `GET /api/satellites?group=...` | CelesTrak satellite groups (refreshed at most every 2 h) and catalogue (daily), stored in SQLite (`node:sqlite`) on a Docker volume |
+| F015 | Debris | About 2,700 debris pieces from four major break-ups, at their true relative altitudes | Positions computed with SGP4 once a second in a Web Worker; one three.js draw call |
+| F016 | Satellites | Pick a group: Brightest, GPS, OneWeb, Starlink or All active (about 15,800) | Same pipeline as F015; the chosen group is remembered |
+| F017 | Hover card | Hover over a dot for its name, operator (e.g. SpaceX), country, status, launch date and orbit | CelesTrak catalogue fields plus a small operator lookup table; nothing extra is fetched on hover |
+| F018 | Sky | Sun, Moon and planets in their real directions right now | Computed in the browser from published formulas, updated every minute; checked against NASA JPL Horizons |
+| F019 | Mobile mode | Compact layout on phones; heavy layers start off there | CSS breakpoints plus a tested viewport rule |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
+
+### Live data: what is polled, and how
+
+```
+browser ──HTTP, same origin──> nginx (web) ──/api/──> Express API (Node 22) ──HTTPS/HTTP──> wheretheiss.at, CelesTrak, Open Notify
+```
+
+The browser never calls a third-party API. It asks our own server, and the Express API fetches from the outside services using Node's built-in `fetch`, keeps a cached copy, and fetches again only when the copy is older than its limit and someone asks for it. So many open tabs still cause at most one upstream call per period.
+
+| Data | Upstream API | Protocol and format | Browser asks our API | API refreshes upstream | API key | Cost and terms |
+|---|---|---|---|---|---|---|
+| ISS position, altitude, speed, sunlight | [wheretheiss.at](https://wheretheiss.at/w/developer) `/v1/satellites/25544` | HTTPS, JSON | Every 5 s | At most every 5 s (15 s timeout, one retry) | None | Free; rate limit 350 requests per 5 minutes, we use at most 60 |
+| ISS orbital elements (TLE) | [CelesTrak](https://celestrak.org/) GP, `CATNR=25544` | HTTPS, TLE text | Every 30 min | At most every 2 h | None | Free; CelesTrak asks for each data set to be downloaded no more than once every 2 hours |
+| Satellite and debris orbits | CelesTrak GP groups | HTTPS, TLE text | When a layer is turned on, then every 2 h | At most every 2 h per group, stored in SQLite | None | Free; same 2-hour guidance |
+| Satellite catalogue (owner, type, launch) | CelesTrak `satcat.csv` | HTTPS, CSV (about 7 MB) | With the groups above | At most once a day, stored in SQLite | None | Free |
+| People in space | [Open Notify](http://open-notify.org/) `astros.json` | HTTP only, JSON | Every hour | At most every hour | None | Free; HTTP only, which is why it must go through our server (a browser on HTTPS would block it) |
+| Sun, Moon, planets | None (computed in the browser) | Not applicable | Not applicable | Not applicable | None | Free |
+
+No API keys are needed anywhere. If one is added later, it goes in `.env` (git-ignored), is read only by `services/api`, and never reaches the browser.
 
 ## Controls
 
