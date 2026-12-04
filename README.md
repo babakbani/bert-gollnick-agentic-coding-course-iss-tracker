@@ -1,5 +1,7 @@
 # ISS Tracker
 
+![ISS Tracker: the International Space Station over a 3D Blue Marble Earth, with layer toggles along the top and live position, altitude and speed along the bottom](docs/images/iss-tracker-screenshot.png)
+
 A 3D ISS tracker in the browser: a three.js globe (`apps/web`) fed by a small Node/Express API (`services/api`) that fetches and caches live ISS data.
 
 ## Run with Docker
