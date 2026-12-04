@@ -1,0 +1,4 @@
+html, body { margin: 0; height: 100%; background: #000; color: #e5e7eb; font-family: system-ui, sans-serif; overflow: hidden; }
+#app { position: fixed; inset: 0; }
+#hud { position: fixed; top: 12px; left: 12px; padding: 6px 10px; background: rgb(0 0 0 / 0.6); border-radius: 6px; font-size: 14px; }
+#status { opacity: 0.7; margin-left: 8px; }

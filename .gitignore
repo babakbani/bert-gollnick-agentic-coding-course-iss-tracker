@@ -1,0 +1,25 @@
+# Node / Vite
+node_modules/
+dist/
+coverage/
+npm-debug.log*
+
+# Environment and secrets: never commit these.
+# Copy .env.example to .env and fill in real values locally.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Claude Code: personal, per-developer files
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,0 +1,16 @@
+# Run the app:  docker compose up --build   (or ./scripts/up.sh)
+# Then open http://localhost:3000
+services:
+  app:
+    build: .
+    # Secrets are passed at runtime from .env (git-ignored), never baked into the image.
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
