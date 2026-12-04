@@ -124,7 +124,7 @@ The Debris and Satellites layers need orbital data for up to about 15,800 object
 **Alternatives we did not choose:**
 - **Memory only:** simplest, but loses the data on restart and breaks the 2-hour rule.
 - **Postgres or Redis:** another container and dependency, more than a few megabytes of data needs.
-- **Browser storage (IndexedDB):** the browser would have to call CelesTrak directly, which the project rules forbid. It also cannot download the 7 MB catalogue without CORS headers.
+- **Browser storage (IndexedDB):** the browser would have to call CelesTrak directly, which the project rules forbid. Every visitor would also download the data separately instead of sharing one cached copy.
 
 ### How often we refresh data
 
