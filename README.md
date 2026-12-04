@@ -4,6 +4,10 @@
 
 A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
 
+Built during Bert Gollnick's Agentic Coding course with Claude Code, spec-first and test-driven: see [How we built this with Claude](#how-we-built-this-with-claude).
+
+**Contents:** [Run it](#run-it) · [Features](#features) · [Controls](#controls) · [Tools used](#tools-used) · [Architecture](#architecture-and-project-constraints) · [Decisions](#decisions-and-trade-offs) · [How we built this with Claude](#how-we-built-this-with-claude) · [Credits](#credits) · [References](#references)
+
 ## Run it
 
 **You need:** [Docker](https://docs.docker.com/get-docker/) with Docker Compose, and Git.
@@ -73,21 +77,6 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F019 | Mobile mode | Compact layout on phones; heavy layers start off there | CSS breakpoints plus a tested viewport rule |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
-
-### Live data: what is polled, and how
-
-The browser asks only our own server; the Express API fetches from the outside services (see [Architecture and project constraints](#architecture-and-project-constraints)). The API keeps a cached copy of each source and fetches again only when the copy is older than its limit and someone asks for it, so many open tabs still cause at most one upstream call per period.
-
-| Data | Upstream API | Protocol and format | Browser asks our API | API refreshes upstream | API key | Cost and terms |
-|---|---|---|---|---|---|---|
-| ISS position, altitude, speed, sunlight | [wheretheiss.at](https://wheretheiss.at/w/developer) `/v1/satellites/25544` | HTTPS, JSON | Every 5 s | At most every 5 s (15 s timeout, one retry) | None | Free; rate limit 350 requests per 5 minutes, we use at most 60 |
-| ISS orbital elements (TLE) | [CelesTrak](https://celestrak.org/) GP, `CATNR=25544` | HTTPS, TLE text | Every 30 min | At most every 2 h | None | Free; CelesTrak asks for each data set to be downloaded no more than once every 2 hours |
-| Satellite and debris orbits | CelesTrak GP groups | HTTPS, TLE text | When a layer is turned on, then every 2 h | At most every 2 h per group, stored in SQLite | None | Free; same 2-hour guidance |
-| Satellite catalogue (owner, type, launch) | CelesTrak `satcat.csv` | HTTPS, CSV (about 7 MB) | With the groups above | At most once a day, stored in SQLite | None | Free |
-| People in space | [Open Notify](http://open-notify.org/) `astros.json` | HTTP only, JSON | Every hour | At most every hour | None | Free; HTTP only, which is why it must go through our server (a browser on HTTPS would block it) |
-| Sun, Moon, planets | None (computed in the browser) | Not applicable | Not applicable | Not applicable | None | Free |
-
-No API keys are needed anywhere. If one is added later, it goes in `.env` (git-ignored), is read only by `services/api`, and never reaches the browser.
 
 ## Controls
 
@@ -159,6 +148,21 @@ browser ──HTTP──>│ web: nginx :8081 ──/api/──> api: Express (N
 - **Local development:** with `npm run dev`, Vite's dev server takes nginx's place and forwards `/api` to the API on port 8000.
 - **Vercel:** only the frontend is deployed, so `/api/...` gets no answer there and the app shows its "unavailable" notice. It still never calls the outside services itself.
 
+### Live data: what is polled, and how
+
+The browser asks only our own server; the Express API fetches from the outside services, as shown above. The API keeps a cached copy of each source and fetches again only when the copy is older than its limit and someone asks for it, so many open tabs still cause at most one upstream call per period.
+
+| Data | Upstream API | Protocol and format | Browser asks our API | API refreshes upstream | API key | Cost and terms |
+|---|---|---|---|---|---|---|
+| ISS position, altitude, speed, sunlight | [wheretheiss.at](https://wheretheiss.at/w/developer) `/v1/satellites/25544` | HTTPS, JSON | Every 5 s | At most every 5 s (15 s timeout, one retry) | None | Free; rate limit 350 requests per 5 minutes, we use at most 60 |
+| ISS orbital elements (TLE) | [CelesTrak](https://celestrak.org/) GP, `CATNR=25544` | HTTPS, TLE text | Every 30 min | At most every 2 h | None | Free; CelesTrak asks for each data set to be downloaded no more than once every 2 hours |
+| Satellite and debris orbits | CelesTrak GP groups | HTTPS, TLE text | When a layer is turned on, then every 2 h | At most every 2 h per group, stored in SQLite | None | Free; same 2-hour guidance |
+| Satellite catalogue (owner, type, launch) | CelesTrak `satcat.csv` | HTTPS, CSV (about 7 MB) | With the groups above | At most once a day, stored in SQLite | None | Free |
+| People in space | [Open Notify](http://open-notify.org/) `astros.json` | HTTP only, JSON | Every hour | At most every hour | None | Free; HTTP only, which is why it must go through our server (a browser on HTTPS would block it) |
+| Sun, Moon, planets | None (computed in the browser) | Not applicable | Not applicable | Not applicable | None | Free |
+
+No API keys are needed anywhere. If one is added later, it goes in `.env` (git-ignored), is read only by `services/api`, and never reaches the browser.
+
 ### Project constraints
 
 These rules come from the course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md)) and [`CLAUDE.md`](CLAUDE.md). Claude follows them on every change.
@@ -187,6 +191,8 @@ These rules come from the course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook
 
 **Scope**
 - Out of scope: user accounts, user databases, native mobile apps. The SQLite file is only a cache of public CelesTrak data, not a user database; adding it was a deliberate decision.
+
+[Back to top](#iss-tracker)
 
 ## Decisions and trade-offs
 
@@ -264,6 +270,8 @@ The latitude and longitude of every object are always true; only the height is s
 | Operator names from a small lookup table | The catalogue gives only the country (e.g. US), not the company (SpaceX) | Covers the big constellations; other objects show only their country |
 | Pushing straight to `main` without pull requests | A 2pm deadline | No review step before changes went live on Vercel |
 | Our own ISS icon as the favicon instead of the NASA logo | NASA restricts its logo to official use, and the site is public | None |
+
+[Back to top](#iss-tracker)
 
 ## How we built this with Claude
 
@@ -368,6 +376,8 @@ To have Claude work on pull requests, there are three options:
 - **`/ship`** commits, pushes and opens a pull request. **`/steward`** watches an open pull request and fixes CI failures and review comments until it is merged; a person still does the merge.
 - **A GitHub Action** that runs Claude on every pull request. This is listed as "Later" in the cookbook.
 
+[Back to top](#iss-tracker)
+
 ## Credits
 
 - Course: built during the *Agentic Coding: Moderne App-Entwicklung mit KI-Tools* course by **Bert Gollnick** ([Gollnick Data Solutions](https://www.gollnickdata.de/bildungsurlaub-agentic-coding)). Course material: [GollnickDataSolutions/AgenticCoding_Material](https://github.com/GollnickDataSolutions/AgenticCoding_Material). The cookbook in `ai_docs/cookbook.md` is adapted from the course brief.
@@ -382,3 +392,5 @@ See `CLAUDE.md` and `ai_docs/cookbook.md` for the workflow and conventions.
 ## References
 
 - Scrum.org, [What is a Sprint in Scrum?](https://www.scrum.org/resources/what-is-a-sprint-in-scrum): the sprint, sprint planning, daily scrum, review and retrospective that the workflow diagram follows.
+
+[Back to top](#iss-tracker)
