@@ -1,13 +1,16 @@
-export type LayerKey = 'iss' | 'astronauts' | 'orbits' | 'dayNight' | 'spacewalk';
+export type LayerKey = 'iss' | 'astronauts' | 'orbits' | 'dayNight' | 'spacewalk' | 'debris' | 'satellites' | 'sky';
 export type Layers = Record<LayerKey, boolean>;
 
-export const LAYER_KEYS: LayerKey[] = ['iss', 'astronauts', 'orbits', 'dayNight', 'spacewalk'];
+export const LAYER_KEYS: LayerKey[] = ['iss', 'astronauts', 'orbits', 'dayNight', 'spacewalk', 'debris', 'satellites', 'sky'];
 export const LAYER_LABELS: Record<LayerKey, string> = {
   iss: 'ISS',
   astronauts: 'Astronauts',
   orbits: 'Orbit',
   dayNight: 'Day/night',
   spacewalk: 'Spacewalk',
+  debris: 'Debris',
+  satellites: 'Satellites',
+  sky: 'Sky',
 };
 export const DEFAULT_LAYERS: Readonly<Layers> = Object.freeze({
   iss: true,
@@ -15,6 +18,9 @@ export const DEFAULT_LAYERS: Readonly<Layers> = Object.freeze({
   orbits: true,
   dayNight: true,
   spacewalk: true,
+  debris: false, // heavier layers start off (F015, F016)
+  satellites: false,
+  sky: false,
 });
 
 const STORAGE_KEY = 'iss-tracker.layers';

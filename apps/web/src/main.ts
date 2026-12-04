@@ -13,6 +13,8 @@ import { createTrail, TRAIL_CAP } from './orbit/trail';
 import { predictOrbit, propagateAt, type TleLines } from './orbit/propagate';
 import { applyAction, clampDistance, isTypingTarget, keyToAction } from './controls';
 import { subsolarPoint } from './sun';
+import { skyBodies } from './astro/sky';
+import { createSky } from './scene/sky';
 import { latLonToVector3 } from './geo';
 import { createInfoPanel } from './ui/infoPanel';
 import { renderNotice } from './ui/notice';
@@ -20,6 +22,11 @@ import { createAstronautsPanel } from './ui/astronautsPanel';
 import { createToolbar } from './ui/toolbar';
 import { lightingFor, loadLayers, saveLayers, toggleLayer, type Layers } from './layers';
 import type { Person } from './ui/groupByCraft';
+import { createObjectLayer } from './data/objectLayer';
+import { createObjectCard } from './ui/objectCard';
+import { isBehindEarth, nearestScreenPoint } from './scene/picking';
+import { createObjectPoints } from './scene/objectPoints';
+import { loadGroup, saveGroup, SATELLITE_GROUPS, type SatelliteGroupId } from './satelliteGroups';
 
 const POLL_MS = 5000;
 const $ = (id: string) => {
@@ -154,6 +161,13 @@ function updateSun() {
 updateSun();
 setInterval(updateSun, 60 * 1000);
 
+// ---- sky: Sun, Moon and planets (F018) ----
+const sky = createSky(getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#a3a6b0');
+scene.add(sky.group);
+const updateSky = () => sky.update(skyBodies(new Date()));
+updateSky();
+setInterval(updateSky, 60 * 1000);
+
 // ---- camera controls (F008) ----
 let following = false;
 controls.addEventListener('start', () => {
@@ -223,6 +237,87 @@ view.onFrame((now) => {
   }
 });
 
+// ---- debris layer (F015) ----
+const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const debris = createObjectLayer({ scene, color: cssVar('--debris') || 'tomato', onError: (m) => toolbar.setError('debris', m) });
+
+// ---- satellites layer with group picker (F016) ----
+let satGroup: SatelliteGroupId = loadGroup(localStorage);
+const satellites = createObjectLayer({ scene, color: cssVar('--satellite') || 'skyblue', onError: (m) => toolbar.setError('satellites', m) });
+const groupPicker = toolbar.addPicker('satellites', 'Satellite group', SATELLITE_GROUPS, satGroup, (id) => {
+  satGroup = id as SatelliteGroupId;
+  saveGroup(satGroup, localStorage);
+  if (layers.satellites) void satellites.show(satGroup);
+});
+
+// ---- hover identification (F017) ----
+const card = createObjectCard($('objectCard'));
+const highlight = createObjectPoints(cssVar('--accent') || 'orange', 9);
+scene.add(highlight.points);
+const objectLayers = [debris, satellites];
+let pointer: { x: number; y: number } | null = null;
+let pickDirty = false;
+let screenXY = new Float32Array(0);
+const tmp = new Vector3();
+
+function hideCard() {
+  card.hide();
+  highlight.points.visible = false;
+}
+
+function pick() {
+  pickDirty = false;
+  if (!pointer) return hideCard();
+  const rect = view.renderer.domElement.getBoundingClientRect();
+  let best: { layer: (typeof objectLayers)[number]; i: number; d: number } | null = null;
+  for (const layer of objectLayers) {
+    if (!layer.points.visible) continue;
+    const { positions, count } = layer.drawn();
+    if (screenXY.length < count * 2) screenXY = new Float32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      tmp.set(positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!);
+      const hidden = isBehindEarth(camera.position, tmp);
+      tmp.project(camera);
+      const ok = !hidden && tmp.z < 1;
+      screenXY[i * 2] = ok ? rect.left + ((tmp.x + 1) / 2) * rect.width : Number.NaN;
+      screenXY[i * 2 + 1] = ok ? rect.top + ((1 - tmp.y) / 2) * rect.height : Number.NaN;
+    }
+    const i = nearestScreenPoint(screenXY, count, pointer, 6);
+    if (i !== null) {
+      const d = Math.hypot(screenXY[i * 2]! - pointer.x, screenXY[i * 2 + 1]! - pointer.y);
+      if (!best || d < best.d) best = { layer, i, d };
+    }
+  }
+  const obj = best ? best.layer.objectAt(best.i) : undefined;
+  if (!best || !obj) return hideCard();
+  const { positions } = best.layer.drawn();
+  highlight.update(new Float32Array(positions.subarray(best.i * 3, best.i * 3 + 3)), 1);
+  highlight.points.visible = true;
+  card.show(obj, pointer);
+}
+
+const canvas = view.renderer.domElement;
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return;
+  pointer = { x: e.clientX, y: e.clientY };
+  pickDirty = true;
+});
+canvas.addEventListener('pointerleave', () => {
+  pointer = null;
+  hideCard();
+});
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') return;
+  pointer = { x: e.clientX, y: e.clientY }; // a tap picks; a tap on empty space hides the card
+  pickDirty = true;
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') hideCard();
+});
+view.onFrame(() => {
+  if (pickDirty) pick();
+});
+
 // ---- apply layer toggles ----
 function applyLayers() {
   toolbar.render(layers);
@@ -230,6 +325,13 @@ function applyLayers() {
   spacewalk.group.visible = layers.spacewalk && layers.iss && to !== null;
   paths.group.visible = layers.orbits;
   $('astros').hidden = !layers.astronauts;
+  if (layers.debris) void debris.show('debris');
+  else debris.hide();
+  groupPicker.hidden = !layers.satellites;
+  if (layers.satellites) void satellites.show(satGroup);
+  else satellites.hide();
+  hideCard();
+  sky.group.visible = layers.sky;
   const light = lightingFor(layers.dayNight);
   view.ambient.intensity = light.ambient;
   view.sun.intensity = light.sun;

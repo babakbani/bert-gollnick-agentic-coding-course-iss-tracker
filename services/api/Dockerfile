@@ -17,6 +17,7 @@ COPY --from=test /tmp/tests-passed /tmp/tests-passed
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY src/ src/
+RUN mkdir -p /data && chown node:node /data
 EXPOSE 8000
 USER node
 CMD ["node", "src/index.ts"]

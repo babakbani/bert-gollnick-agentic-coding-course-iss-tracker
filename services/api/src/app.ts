@@ -3,14 +3,18 @@ import { createCache, UnavailableError, type Cached, type FetchFn } from './cach
 import { ISS_TTL_MS, loadIss } from './iss.ts';
 import { loadTle, TLE_TTL_MS } from './tle.ts';
 import { ASTROS_TTL_MS, loadAstros } from './astros.ts';
+import { openSatDb, type SatDb } from './satDb.ts';
+import { createSatelliteService, GroupUnavailableError, SATELLITE_GROUPS } from './satellites.ts';
 
 export interface AppDeps {
   fetchFn?: FetchFn;
   now?: () => number;
+  /** Satellite database; opened lazily from SAT_DB_PATH when not given. */
+  db?: SatDb;
 }
 
 /** Build the Express app without listening, so tests can start it on a random port. */
-export function createApp({ fetchFn = fetch, now = Date.now }: AppDeps = {}): Express {
+export function createApp({ fetchFn = fetch, now = Date.now, db }: AppDeps = {}): Express {
   const app = express();
   const logFailure = (what: string) => (err: unknown) =>
     console.warn(`${what} refresh failed: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`);
@@ -36,6 +40,29 @@ export function createApp({ fetchFn = fetch, now = Date.now }: AppDeps = {}): Ex
   app.get('/api/iss', (_req, res) => send(res, iss.get, 'ISS position'));
   app.get('/api/iss/tle', (_req, res) => send(res, tle.get, 'ISS TLE'));
   app.get('/api/astros', (_req, res) => send(res, astros.get, 'People in space list'));
+
+  let satDb = db;
+  const satellites = createSatelliteService({
+    db: () => (satDb ??= openSatDb(process.env.SAT_DB_PATH ?? '/data/satellites.db')),
+    fetchFn,
+    now,
+    onError: logFailure('Satellite data'),
+  });
+  app.get('/api/satellites', async (req, res) => {
+    const group = String(req.query.group ?? '');
+    if (!Object.hasOwn(SATELLITE_GROUPS, group)) {
+      res.status(400).json({ error: `Unknown group. Use one of: ${Object.keys(SATELLITE_GROUPS).join(', ')}` });
+      return;
+    }
+    try {
+      const { objects, fetchedAt, stale } = await satellites.get(group);
+      if (stale) console.warn(`Satellite group ${group}: serving stored data from ${new Date(fetchedAt).toISOString()}`);
+      res.json({ group, count: objects.length, fetchedAt: new Date(fetchedAt).toISOString(), stale, objects });
+    } catch (err) {
+      if (!(err instanceof GroupUnavailableError)) console.error(err);
+      res.status(503).json({ error: 'Satellite data unavailable' });
+    }
+  });
 
   return app;
 }

@@ -7,6 +7,8 @@
   --panel-border: rgb(255 255 255 / 0.1);
   --blur: 16px;
   --accent: #f5a524;
+  --debris: #e0705f;
+  --satellite: #7ab8ff;
   --danger: #ff6b6b;
   --divider: rgb(255 255 255 / 0.08);
   --chip: rgb(255 255 255 / 0.1);
@@ -33,6 +35,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #toolbar button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; background: none; border: 0; border-radius: 6px; color: var(--text); font: 500 14px Inter, system-ui, sans-serif; cursor: pointer; }
 #toolbar .box { width: 14px; height: 14px; box-sizing: border-box; border-radius: 3px; border: 2px solid var(--muted); background: transparent; }
 #toolbar button[aria-pressed="true"] .box { border-color: var(--accent); background: var(--accent); }
+#toolbar button[data-error] .box { border-color: var(--danger); }
+#toolbar select { align-self: center; min-height: 32px; padding: 0 10px; border-radius: 999px; font: 500 13px Inter, system-ui, sans-serif; color: var(--text); background: var(--panel); border: 1px solid var(--panel-border); cursor: pointer; }
+#toolbar select option { color: var(--bg); }
+#toolbar select[hidden] { display: none; }
 
 /* Notice (F006): a pill with a coloured dot */
 #notice { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; background: var(--notice-bg); border: 1px solid var(--notice-border); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
@@ -63,6 +69,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #info .cell + .cell { border-left: 1px solid var(--divider); }
 #info dt { font-size: 12px; color: var(--muted); }
 #info dd { margin: 0; font-size: 22px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Hover card for satellites and debris (F017) */
+#objectCard { position: fixed; z-index: 5; max-width: 300px; padding: 10px 14px; border-radius: 14px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); pointer-events: none; }
+#objectCard[hidden] { display: none; }
+#objectCard strong { font-size: 13px; font-weight: 600; color: var(--text); }
 
 /* Controls hint (F008) */
 #hint { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }

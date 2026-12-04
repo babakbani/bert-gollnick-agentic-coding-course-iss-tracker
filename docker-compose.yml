@@ -7,6 +7,10 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      SAT_DB_PATH: /data/satellites.db
+    volumes:
+      - sat-data:/data # SQLite satellite cache survives restarts (F014)
     expose:
       - "8000"
     healthcheck:
@@ -23,3 +27,6 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+volumes:
+  sat-data:

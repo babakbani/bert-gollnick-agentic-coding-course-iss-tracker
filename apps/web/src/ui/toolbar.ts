@@ -18,5 +18,25 @@ export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) 
     render(layers: Layers) {
       for (const key of LAYER_KEYS) buttons[key].setAttribute('aria-pressed', String(layers[key]));
     },
+    /** Insert a labelled <select> right after a layer's button; returns it. */
+    addPicker(after: LayerKey, label: string, options: { id: string; label: string }[], value: string, onChange: (id: string) => void) {
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', label);
+      for (const o of options) select.append(new Option(o.label, o.id, false, o.id === value));
+      select.addEventListener('change', () => onChange(select.value));
+      buttons[after].after(select);
+      return select;
+    },
+    /** Mark a layer's button as failed (message as tooltip), or clear it with null. */
+    setError(key: LayerKey, message: string | null) {
+      const b = buttons[key];
+      if (message) {
+        b.dataset.error = 'true';
+        b.title = message;
+      } else {
+        delete b.dataset.error;
+        b.removeAttribute('title');
+      }
+    },
   };
 }
