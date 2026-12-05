@@ -90,3 +90,10 @@ describe('readable hover card (F032)', () => {
     expect(rule).toMatch(/color:\s*var\(--text\)/);
   });
 });
+
+describe('toolbar on its own row (F034)', () => {
+  it('moves the toolbar and the notice down with body.toolbar-below', () => {
+    expect(styleCss).toMatch(/body\.toolbar-below #toolbar\s*\{[^}]*top:\s*64px/);
+    expect(styleCss).toMatch(/body\.toolbar-below #notice\s*\{[^}]*top:\s*124px/);
+  });
+});

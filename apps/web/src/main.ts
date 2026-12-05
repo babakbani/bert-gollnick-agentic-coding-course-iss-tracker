@@ -11,6 +11,7 @@ import { INITIAL_STATE, nextState, type ConnectionState } from './data/connectio
 import { easeInOut, lerpLatLon, type LatLon } from './interpolate';
 import { TRAIL_CAP } from './orbit/trail';
 import { createTrailSource, type P } from './orbit/trailSource';
+import { toolbarNeedsOwnRow } from './ui/headerLayout';
 import { predictOrbit, propagateAt, type TleLines } from './orbit/propagate';
 import { applyAction, clampDistance, isTypingTarget, keyToAction } from './controls';
 import { subsolarPoint } from './sun';
@@ -120,6 +121,17 @@ function refreshPrediction() {
 const info = createInfoPanel($('info'));
 const astros = createAstronautsPanel($('astros'));
 const statusEl = $('status');
+
+// ---- header layout (F034): toolbar on its own row when it would cover the title or time ----
+function placeToolbar() {
+  const toolbarEl = $('toolbar');
+  const below = toolbarNeedsOwnRow(window.innerWidth, toolbarEl.offsetWidth, $('hud').getBoundingClientRect().right);
+  document.body.classList.toggle('toolbar-below', below);
+}
+const headerObserver = new ResizeObserver(placeToolbar);
+headerObserver.observe($('toolbar'));
+headerObserver.observe($('hud'));
+window.addEventListener('resize', placeToolbar);
 let connection: ConnectionState = INITIAL_STATE;
 function setConnection(next: ConnectionState) {
   connection = next;
