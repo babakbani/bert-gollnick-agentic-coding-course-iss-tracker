@@ -33,3 +33,23 @@ export function travelDirection(now: Vec3, later: Vec3): Vec3 | null {
   const l = len(d);
   return l < EPS ? null : [d[0] / l, d[1] / l, d[2] / l];
 }
+
+/** Follow view tilt out of the orbit plane (F033): the orbit then looks like a half-height ellipse. */
+export const FOLLOW_TILT_DEG = 30;
+
+/**
+ * Direction from the Earth's centre to the follow camera (F033): towards the ISS, tilted by
+ * `tiltDeg` towards the orbit normal (p x v), so the orbit is not seen edge-on as a straight line.
+ * Null when there is no usable orbit plane.
+ */
+export function followDirection(p: Vec3, v: Vec3, tiltDeg: number): Vec3 | null {
+  const pl = len(p);
+  if (pl < EPS) return null;
+  const n: Vec3 = [p[1] * v[2] - p[2] * v[1], p[2] * v[0] - p[0] * v[2], p[0] * v[1] - p[1] * v[0]];
+  const nl = len(n);
+  if (nl < EPS) return null;
+  const t = (tiltDeg * Math.PI) / 180;
+  const c = Math.cos(t) / pl;
+  const s = Math.sin(t) / nl;
+  return [0, 1, 2].map((i) => p[i]! * c + n[i]! * s) as Vec3;
+}

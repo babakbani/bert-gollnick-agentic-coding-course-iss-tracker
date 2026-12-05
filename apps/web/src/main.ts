@@ -42,7 +42,7 @@ import { dotSizeFor } from './scene/debrisSize';
 import { createAltitudeRings } from './scene/altitudeRings';
 import { createTimeZones } from './scene/timeZones';
 import { angleBetween, resetDuration, tweenFrame, type Vec3, type View } from './cameraTween';
-import { CHASE_DEFAULTS, chasePose, travelDirection } from './orbit/chaseCamera';
+import { CHASE_DEFAULTS, chasePose, FOLLOW_TILT_DEG, followDirection, travelDirection } from './orbit/chaseCamera';
 import { ringsFor } from './orbit/altitudeRings';
 import { altitudeFromDisplayRadius } from './orbit/displayRadius';
 import { CARD_ICONS, orbitalSpeedKmh, rcsBand } from './identify';
@@ -291,6 +291,7 @@ const cameraTarget = {
     setLocked(false);
     stopTween();
     following = !following;
+    followDir.set(0, 0, 0); // pick a fresh tilted direction (F033)
     spinBlocked = true;
   },
   reset: () => {
@@ -338,7 +339,12 @@ view.onFrame((now) => {
   if (following) {
     const dist = camera.position.distanceTo(controls.target);
     controls.target.set(0, 0, 0);
-    camera.position.copy(marker.position).normalize().multiplyScalar(dist);
+    // Tilted out of the orbit plane so the trail curves (F033); keep the last good direction.
+    const travel = travelDir();
+    const dir = travel ? followDirection(marker.position.toArray() as Vec3, travel, FOLLOW_TILT_DEG) : null;
+    if (dir) followDir.fromArray(dir);
+    else if (followDir.lengthSq() === 0) followDir.copy(marker.position).normalize(); // straight above until there is motion
+    camera.position.copy(followDir).multiplyScalar(dist);
   }
   if (locked) rideAlong();
   prevMarker.copy(marker.position);
@@ -350,6 +356,7 @@ let locked = false;
 let chaseZoom = 1; // 0.5x to 4x of the default distance
 let lastPose: ReturnType<typeof chasePose> = null;
 const prevMarker = new Vector3();
+const followDir = new Vector3(); // last good follow camera direction (F033)
 function setLocked(on: boolean) {
   if (on === locked) return;
   locked = on;

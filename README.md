@@ -90,6 +90,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F030 | Card pictures | The hover card shows a pixel-art satellite (floating), rocket stage (tumbling) or rock (turning) | Three self-drawn 32 x 32 PNGs made by `scripts/make-card-icons.py`; CSS animations, still when reduced motion is on |
 | F031 | Trail fix | The ISS trail stays a curve while time is sped up and after a hidden tab, never a straight line through the Earth | Live readings no longer replace the simulated trail; a far marker is never joined |
 | F032 | Readable hover card | The hover card has a dark background at 70% opacity and white text, readable over clouds and ice | Text contrast checked over a pure white background (6.7:1) |
+| F033 | Tilted follow view | In follow mode (`F`) the camera looks from 30 degrees beside the orbit, so the trail curves around the Earth | Tilt direction from the orbit normal, hand-checked on the equator |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -102,10 +103,11 @@ Debris, Satellites and Sky start off; turn them on in the toolbar.
 <a href="docs/images/screenshots/iss-tracker-lock-view.jpg"><img src="docs/images/screenshots/iss-tracker-lock-view.jpg" alt="Lock view (L): the camera rides behind and above the ISS, which stays still in the middle while the Earth's curved horizon and the satellite shell pass beneath it" width="49%"></a>
 </p>
 <p>
-<a href="docs/images/screenshots/iss-tracker-phone.jpg"><img src="docs/images/screenshots/iss-tracker-phone.jpg" alt="Phone layout: South America and Antarctica under the ISS with time zones, the speed buttons above a two-row info panel, and a note that heavy layers start off on small screens" width="32%"></a>
+<a href="docs/images/screenshots/iss-tracker-follow-view.jpg"><img src="docs/images/screenshots/iss-tracker-follow-view.jpg" alt="Follow view (F), tilted 30 degrees: the ISS over the South Pacific at night, its orange trail curving around the Earth, with time zone borders and the satellite shell" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-phone.jpg"><img src="docs/images/screenshots/iss-tracker-phone.jpg" alt="Phone layout: South America and Antarctica under the ISS with time zones, the speed buttons above a two-row info panel, and a note that heavy layers start off on small screens" width="24%"></a>
 </p>
 
-The straight orange line in some views is the trail seen from directly above the ISS: in follow mode (`F`) the camera looks straight down on the station, so its orbit is seen edge-on.
+Some screenshots were taken in the old follow mode, which looked straight down on the ISS, so its orbit was seen edge-on as a straight line. Since F033 the follow view is tilted 30 degrees and the orbit curves.
 
 ## Controls
 
@@ -397,7 +399,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 267 web tests and 45 API tests now (32 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 273 web tests and 45 API tests now (33 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
