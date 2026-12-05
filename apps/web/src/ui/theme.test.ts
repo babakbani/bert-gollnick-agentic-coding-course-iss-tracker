@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { contrastRatio, parseCssVars } from './theme';
+import { blend, contrastRatio, parseCssVars } from './theme';
 import styleCss from '../style.css?raw';
 import indexHtml from '../../index.html?raw';
 
@@ -66,5 +66,27 @@ describe('style.css (Quiet Glass tokens)', () => {
   it('has no colour literals outside the :root token block', () => {
     const outside = styleCss.replace(/:root\s*\{[^}]*\}/, '');
     expect(outside).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+  });
+});
+
+describe('readable hover card (F032)', () => {
+  const vars = parseCssVars(styleCss);
+
+  it('blends a see-through colour onto what is behind it (hand-computed)', () => {
+    expect(blend('rgb(11 12 16 / 0.7)', '#ffffff')).toBe('#545558');
+    expect(blend('rgb(11 12 16 / 0.7)', '#000000')).toBe('#08080b');
+    expect(blend('rgb(255 255 255 / 0.06)', '#000000')).toBe('#0f0f0f');
+  });
+  it('defines the card background token', () => {
+    expect(vars['--card']).toBe('rgb(11 12 16 / 0.7)');
+  });
+  it('regression: card text keeps 4.5:1 contrast even over pure white', () => {
+    expect(vars['--card']).toBeDefined();
+    expect(contrastRatio(vars['--text']!, blend(vars['--card']!, '#ffffff'))).toBeGreaterThanOrEqual(4.5);
+  });
+  it('uses the card background and light text on the hover card', () => {
+    const rule = /#objectCard\s*\{([^}]*)\}/.exec(styleCss)?.[1] ?? '';
+    expect(rule).toMatch(/background:\s*var\(--card\)/);
+    expect(rule).toMatch(/color:\s*var\(--text\)/);
   });
 });

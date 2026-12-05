@@ -1,6 +1,6 @@
 # ISS Tracker
 
-![ISS Tracker: the International Space Station on its orbit around a 3D Earth, surrounded by space debris and satellites, with the Sun, Moon, Mercury and Venus in the sky, layer toggles along the top, the people in space on the right and live position, altitude and speed along the bottom](docs/images/iss-tracker-screenshot-2026-12-04.png)
+![ISS Tracker in motion: the International Space Station circling a 3D Earth among thousands of satellite and debris dots, with time zone borders, altitude rings, the layer toolbar along the top and live position, altitude and speed along the bottom](docs/images/screenshots/iss-tracker-demo.gif)
 
 A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, show real time zones, and speed time up to watch a whole day pass in 24 seconds. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
 
@@ -88,8 +88,24 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F028 | Earth turn and time speed | The view turns once per sidereal day; pause with `P`; run time at 1x, 60x, 600x or 3600x, then back to Live | One app clock drives the Sun, Sky, satellites, ISS and time zones; while not live the ISS is computed from its TLE |
 | F029 | Tapered trail | The ISS trail narrows and fades behind it like a comet tail; the predicted orbit fades in | A camera-facing ribbon mesh with per-vertex opacity |
 | F030 | Card pictures | The hover card shows a pixel-art satellite (floating), rocket stage (tumbling) or rock (turning) | Three self-drawn 32 x 32 PNGs made by `scripts/make-card-icons.py`; CSS animations, still when reduced motion is on |
+| F031 | Trail fix | The ISS trail stays a curve while time is sped up and after a hidden tab, never a straight line through the Earth | Live readings no longer replace the simulated trail; a far marker is never joined |
+| F032 | Readable hover card | The hover card has a dark background at 70% opacity and white text, readable over clouds and ice | Text contrast checked over a pure white background (6.7:1) |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
+
+**Screenshots** (click to enlarge):
+
+<p>
+<a href="docs/images/screenshots/iss-tracker-main.jpg"><img src="docs/images/screenshots/iss-tracker-main.jpg" alt="Main view: North America under the ISS, surrounded by satellites and debris, with time zone borders and local times, altitude rings at 800 km and the ISS height, and the info strip along the bottom" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-hover-card.jpg"><img src="docs/images/screenshots/iss-tracker-hover-card.jpg" alt="Hover card for the satellite ONEWEB-0254: a pixel-art satellite picture, operator OneWeb (Eutelsat), United Kingdom, purpose Communications (internet), active since 1 Jul 2021, altitude, speed, orbit period and inclination, on a dark readable background" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-time-speedup.jpg"><img src="docs/images/screenshots/iss-tracker-time-speedup.jpg" alt="Time running at 60x: Asia and Australia under the ISS, local times in each time zone, the speed buttons 1x, 60x, 600x, 3600x and Live at the bottom right, and Simulated time in the info strip" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-lock-view.jpg"><img src="docs/images/screenshots/iss-tracker-lock-view.jpg" alt="Lock view (L): the camera rides behind and above the ISS, which stays still in the middle while the Earth's curved horizon and the satellite shell pass beneath it" width="49%"></a>
+</p>
+<p>
+<a href="docs/images/screenshots/iss-tracker-phone.jpg"><img src="docs/images/screenshots/iss-tracker-phone.jpg" alt="Phone layout: South America and Antarctica under the ISS with time zones, the speed buttons above a two-row info panel, and a note that heavy layers start off on small screens" width="32%"></a>
+</p>
+
+The straight orange line in some views is the trail seen from directly above the ISS: in follow mode (`F`) the camera looks straight down on the station, so its orbit is seen edge-on.
 
 ## Controls
 
@@ -381,7 +397,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 255 web tests and 45 API tests now (30 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 267 web tests and 45 API tests now (32 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.

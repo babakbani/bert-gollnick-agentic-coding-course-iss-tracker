@@ -9,7 +9,8 @@ import { markerPosition } from './scene/markerPosition';
 import { fetchJson, HttpError, startPolling, type IssReading } from './data/issClient';
 import { INITIAL_STATE, nextState, type ConnectionState } from './data/connectionState';
 import { easeInOut, lerpLatLon, type LatLon } from './interpolate';
-import { createTrail, TRAIL_CAP } from './orbit/trail';
+import { TRAIL_CAP } from './orbit/trail';
+import { createTrailSource, type P } from './orbit/trailSource';
 import { predictOrbit, propagateAt, type TleLines } from './orbit/propagate';
 import { applyAction, clampDistance, isTypingTarget, keyToAction } from './controls';
 import { subsolarPoint } from './sun';
@@ -96,7 +97,7 @@ let arrivedAt = 0;
 let glideMs = POLL_MS;
 
 // ---- orbit paths (F007) ----
-const trail = createTrail<Vector3>();
+const trail = createTrailSource(); // live history, drawn only while the clock is live (F031)
 const predictionSamples = 92 * 2 + 1;
 const paths = createPaths(TRAIL_CAP, predictionSamples);
 scene.add(paths.group);
@@ -139,8 +140,8 @@ function onIss(r: IssReading) {
   if (arrivedAt) glideMs = Math.min(20_000, Math.max(POLL_MS, now - arrivedAt));
   arrivedAt = now;
   const v = markerPosition(fix.lat, fix.lon, fix.alt);
-  trail.push(new Vector3(v.x, v.y, v.z));
-  paths.setTrail(trail.points());
+  const drawn = trail.onLiveFix([v.x, v.y, v.z], clockLive());
+  if (drawn) paths.setTrail(drawn);
   marker.visible = shown.iss;
 }
 
@@ -448,7 +449,7 @@ function onClockChange() {
   updateSun();
   updateSky();
   if (clockLive()) {
-    paths.setTrail(trail.points()); // back to the live trail and prediction
+    paths.setTrail(trail.onBackToLive()); // back to the live trail and prediction
     refreshPrediction();
     if (lastReading) info.update(lastReading);
     setConnection(connection);
@@ -465,6 +466,10 @@ function renderTimeControls() {
 }
 renderTimeControls();
 
+const toPoint = (p: { lat: number; lon: number; alt: number }): P => {
+  const v = markerPosition(p.lat, p.lon, p.alt);
+  return [v.x, v.y, v.z];
+};
 const toVector = (p: { lat: number; lon: number; alt: number }) => {
   const v = markerPosition(p.lat, p.lon, p.alt);
   return new Vector3(v.x, v.y, v.z);
@@ -475,7 +480,7 @@ function simulateIss() {
   const d = appDate();
   try {
     const p = propagateAt(tle, d);
-    paths.setTrail(predictOrbit(tle, new Date(d.getTime() - 90 * 60_000), 90, 30).map(toVector));
+    paths.setTrail(trail.onSimulated(predictOrbit(tle, new Date(d.getTime() - 90 * 60_000), 90, 30).map(toPoint)));
     paths.setPrediction(predictOrbit(tle, d, 92, 30).map(toVector));
     const period = periodFromTle(tle.line2);
     const sun = subsolarPoint(d);

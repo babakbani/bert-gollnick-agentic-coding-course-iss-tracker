@@ -12,10 +12,13 @@ import {
   type Vector3Like,
 } from 'three';
 import { fadeIn, ribbonVertices, taper } from '../orbit/taper';
+import { attachHead } from '../orbit/trailSource';
 
 const TRAIL_COLOR = new Color(0xf59e0b);
 const PREDICTION_COLOR = new Color(0x38bdf8);
-type P = [number, number, number];
+/** Largest gap joined between the trail and the marker (F031); a 5 s glide is about 0.0075. */
+const MAX_HEAD_GAP = 0.1;
+type P = readonly [number, number, number];
 
 /**
  * The past trail as a camera-facing ribbon (F029): widest and brightest at the ISS, narrowing
@@ -42,15 +45,14 @@ function createRibbon(capacity: number) {
   const verts: number[] = [];
   return {
     mesh,
-    setPoints(next: readonly Vector3Like[]) {
-      points = next.slice(-capacity).map((p) => [p.x, p.y, p.z]);
+    setPoints(next: readonly (readonly [number, number, number])[]) {
+      points = next.slice(-capacity).map((p) => [p[0], p[1], p[2]]);
     },
     /** Rebuild the strip for this camera, ending exactly at `head` (the marker). Call every frame. */
     update(camera: Vector3Like, head: Vector3Like | null) {
       pts.length = 0;
-      // The newest stored point is the fix the marker is still gliding towards: end at the marker instead.
-      pts.push(...(head ? points.slice(0, -1) : points));
-      if (head) pts.push([head.x, head.y, head.z]);
+      // End at the gliding marker, but never join a far one with a straight line (F031).
+      pts.push(...(head ? attachHead(points, [head.x, head.y, head.z], MAX_HEAD_GAP) : points));
       const n = pts.length;
       if (n < 2) {
         geometry.setDrawRange(0, 0);

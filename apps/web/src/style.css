@@ -4,6 +4,7 @@
   --text: #f2f2f4;
   --muted: #a3a6b0;
   --panel: rgb(255 255 255 / 0.06);
+  --card: rgb(11 12 16 / 0.7); /* hover card: --bg at 70% so text stays readable over the globe (F032) */
   --panel-border: rgb(255 255 255 / 0.1);
   --blur: 16px;
   --accent: #f5a524;
@@ -72,7 +73,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #info dd { margin: 0; font-size: 22px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Hover card for satellites and debris (F017) */
-#objectCard { position: fixed; z-index: 5; max-width: 300px; padding: 10px 14px; border-radius: 14px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.35; color: var(--muted); pointer-events: none; }
+#objectCard { position: fixed; z-index: 5; max-width: 300px; padding: 10px 14px; border-radius: 14px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.35; background: var(--card); color: var(--text); pointer-events: none; }
 #objectCard[hidden] { display: none; }
 /* Picture on the hover card (F030) */
 #objectCard img.card-icon { width: 64px; height: 64px; margin: 0 auto 4px; image-rendering: pixelated; }
