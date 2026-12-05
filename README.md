@@ -29,7 +29,7 @@ Open **http://localhost:8081**. To stop it:
 - **Logs:** `docker compose logs -f api` shows any upstream failures.
 - **Names in Docker Desktop:** the group is `iss-tracker`, with the containers `iss-tracker-web-frontend` (Web Front-end) and `iss-tracker-backend-api` (Back-end & API), and the volume `iss-tracker-sat-data`. Only one copy of the app can run at a time.
 - **Upgrading from before these names:** run `./scripts/down.sh` on the old version first, so the old containers do not linger. The old cache volume can then be removed with `docker volume rm bert-gollnick-agentic-coding-course-iss-tracker_sat-data`; the new one fills itself on first use.
-- **Vercel:** the deployed frontend shows the globe, day/night and the Sky layer. Live ISS data, orbits, the crew list, debris and satellites need the API, which currently runs only in Docker.
+- **Vercel:** the deployed frontend shows the globe, day/night, the Sky and Time zones layers, the Earth's turn and time speed controls, and the hover-card pictures, because none of these need the API. Live ISS data, orbits, the crew list, debris and satellites need the API, which currently runs only in Docker.
 
 ### Developing without Docker (optional)
 
@@ -156,12 +156,12 @@ browser ──HTTP──>│ web: nginx :8081 ──/api/──> api: Express (N
                  └──────────────────────────────────────────────────────────────┘
 ```
 
-1. **The browser** loads the page, scripts, Earth texture, font and icons from nginx, then calls only `/api/...` on the same address, for example `/api/iss` every 5 seconds.
+1. **The browser** loads the page, scripts, Earth texture, font, icons and, the first time the Time zones layer is turned on, the time zone borders (`/data/time_zones.json`) from nginx, then calls only `/api/...` on the same address, for example `/api/iss` every 5 seconds.
 2. **nginx** serves those files and passes anything under `/api/` to the API container. The API port is not published, so it can only be reached through nginx.
 3. **The Express API** is the only part that talks to the outside world. It fetches, caches and returns the data, marked `stale` if the outside service is down, or HTTP 503 if it has nothing stored.
 
 **Exceptions:**
-- **Computed in the browser, no network:** the Sun, Moon and planets, day/night, and the satellite and debris dot positions. The dots are computed from orbit data the browser already got from our API.
+- **Computed in the browser, no network:** the Sun, Moon and planets, day/night, the satellite and debris dot positions, and the ISS while time is sped up. The dots and the sped-up ISS are computed from orbit data the browser already got from our API. The time zone borders are a static file prepared once from Natural Earth, so no outside service is called for them either.
 - **Local development:** with `npm run dev`, Vite's dev server takes nginx's place and forwards `/api` to the API on port 8000.
 - **Vercel:** only the frontend is deployed, so `/api/...` gets no answer there and the app shows its "unavailable" notice. It still never calls the outside services itself.
 
@@ -199,13 +199,14 @@ These rules come from the course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook
 **3D conventions**
 - One coordinate rule, pinned by tests: `x = r cos(lat) cos(lon)`, `y = r sin(lat)`, `z = -r cos(lat) sin(lon)`. Latitude 0, longitude 0 is on +X and the North Pole on +Y.
 - The Earth never rotates in the scene; day and night come from moving the Sun. The texture is aligned to the formula, never the other way round.
+- The slow turn you see is the camera circling the Earth once per sidereal day (F028), not the Earth spinning. Anything that shows a moment in time (Sun, Sky, satellites, the sped-up ISS, time zones) reads one app clock (`apps/web/src/simClock.ts`), so speeding up time keeps them all in step.
 
 **Way of working**
 - Spec before code (`/create-feature`), then test-driven development (`/implement-feature`): failing test first, then code, then the full suite green.
 - Tests use hard-coded expected values, never values computed with the same formula as the code.
 - Evidence, not claims: test and typecheck output before anything is called done.
 - Stay in scope: extras become open questions, not code.
-- Feature branches and no commits to `main`. This rule was waived for the deadline (see [Decisions and trade-offs](#decisions-and-trade-offs)).
+- Feature branches: every change is made and committed on its own branch (`feat/F020-debris-size`, `docs/readme-update`, ...), never directly on `main`. A Claude Code hook refuses file edits while on `main`. The rule was waived once, for the 2pm deadline (see [Ship through feature branches](#6-ship-through-feature-branches)).
 
 **Scope**
 - Out of scope: user accounts, user databases, native mobile apps. The SQLite file is only a cache of public CelesTrak data, not a user database; adding it was a deliberate decision.
@@ -246,8 +247,10 @@ The Debris and Satellites layers need orbital data for up to about 15,800 object
 | Satellite and debris orbits | At most every 2 h per group | Same CelesTrak guidance. |
 | Satellite catalogue | Once a day | Owner, type and launch date rarely change, and the file is large. |
 | People in space | Every hour | Crews change every few months, so an hour is plenty. |
-| Dot positions on screen | Once a second, in a Web Worker | Recalculating 15,800 orbits for every frame (60 times a second) would make the page stutter. Once a second in a background thread keeps it smooth. Objects move about 7.5 km in a second, too little to notice at this scale. |
-| Sun, Moon and planets | Every minute | They move slowly across the sky. |
+| Dot positions on screen | Once a second, in a Web Worker; up to 10 times a second while time is sped up | Recalculating 15,800 orbits for every frame (60 times a second) would make the page stutter. Once a second in a background thread keeps it smooth. Objects move about 7.5 km in a second, too little to notice at this scale. Sped up, a second covers up to an hour of orbit, so the worker is asked more often, but never before it has answered the last request. |
+| Sun, Moon and planets | Every minute; every 0.1 s while time is sped up | They move slowly across the sky, but at 3600x a minute of real time is two and a half days. |
+| ISS while time is sped up | Once a second, from its TLE | Live readings only exist for now, so the marker, trail, prediction and info panel follow the orbit prediction at the simulated time. |
+| Time zone labels | Once a minute (app clock) | They show hours and minutes. |
 
 **When live ISS data fails:** the marker keeps moving along the orbit predicted from the TLE, and a notice says the data is out of date. wheretheiss.at is often slow (6 to 10 s per answer), so this happens more than you might expect.
 
@@ -290,7 +293,7 @@ The latitude and longitude of every object are always true; only the height is s
 | One app clock instead of reading the real time everywhere | Lets time run at 60x, 600x or 3600x with the Sun, Sky, satellites, ISS and time zones all in step | While not live, the ISS comes from its orbit prediction (TLE), not live readings |
 | The view turns once per sidereal day instead of a fast showcase spin | Matches the real Earth; speeding up time makes the turn visible | At real speed the globe looks still; `P` pauses the turn |
 | Thinned time zone borders (points at least 0.05 degrees apart) | The full Natural Earth file is 3.5 MB; detail below about 5 km is invisible on the globe | Borders are slightly less exact up close |
-| Pushing straight to `main` without pull requests | A 2pm deadline | No review step before changes went live on Vercel |
+| Feature branches, fast-forwarded into `main`, without pull requests | Keeps `main` clean and every change on its own branch, while one person reviews in the session | No second reviewer or automated check on GitHub before Vercel deploys (CI is not built yet). For the 2pm deadline we briefly pushed straight to `main`. |
 | Our own ISS icon as the favicon instead of the NASA logo | NASA restricts its logo to official use, and the site is public | None |
 
 [Back to top](#iss-tracker)
@@ -334,7 +337,7 @@ How it maps:
 | 5. Sprint backlog | One spec at a time. |
 | 6. Build | Test-driven: watch the test fail first, then write the smallest code that passes. Hand specialist work to agents (`test-engineer`, `threejs-specialist`) and pick the model for the job. Stay in scope. |
 | 7. Verify locally | Evidence, not claims: show test and typecheck output before calling anything done. |
-| 8. Push | Small commits that name the feature (`feat(F014-F018): ...`). No secrets in commits. |
+| 8. Push | Small commits on a feature branch that name the feature (`feat(F014-F018): ...`), then fast-forward `main`. No secrets in commits. |
 | 9. CI (not built yet) | Let a machine repeat the checks on every push, so nothing reaches `main` untested. |
 | 10. CD | Deploy automatically, and only what passed: the definition of done is met. |
 | 11. Sprint review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
@@ -383,9 +386,15 @@ We iterated until everything passed: 255 web tests and 45 API tests now (30 feat
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
 
-### 6. Ship straight to `main`
+### 6. Ship through feature branches
 
-The plan was a feature branch and a pull request for every change. With a 2pm deadline we skipped pull requests and pushed straight to `main`. Vercel deploys the frontend on every push.
+Every change gets its own branch, for example `feat/F019-mobile-responsive` or `feat/F020-debris-size` (one branch can carry a batch of specs). Claude Code works and commits only there: a `PreToolUse` hook in `.claude/settings.json` refuses file edits while on `main`. To ship:
+1. Commit on the feature branch, with a message that names the feature (`feat(F030): ...`).
+2. Push the branch to GitHub.
+3. Move `main` forward to it (`git merge --ff-only`) and push `main`. No merge commit, no force push.
+4. Delete the merged branch, locally and on GitHub.
+
+We do not open pull requests yet: one person reviews the work in the Claude session before shipping. For the 2pm deadline we briefly skipped branches and pushed straight to `main`; from F019 on, every change went through a feature branch. Vercel deploys the frontend on every push to `main`.
 
 ### 7. Agents and parallel sessions
 
@@ -415,7 +424,8 @@ To have Claude work on pull requests, there are three options:
 - Course: built during the *Agentic Coding: Moderne App-Entwicklung mit KI-Tools* course by **Bert Gollnick** ([Gollnick Data Solutions](https://www.gollnickdata.de/bildungsurlaub-agentic-coding)). Course material: [GollnickDataSolutions/AgenticCoding_Material](https://github.com/GollnickDataSolutions/AgenticCoding_Material). The cookbook in `ai_docs/cookbook.md` is adapted from the course brief.
 - Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain.
 - Font: [Inter](https://rsms.me/inter/) 4.1 by Rasmus Andersson and The Inter Project Authors, under the SIL Open Font License 1.1 (`apps/web/public/fonts/OFL.txt`).
-- ISS and astronaut icons: made for this project.
+- ISS and astronaut icons, and the pixel-art satellite, rocket stage and rock on the hover card (drawn by `scripts/make-card-icons.py`): made for this project.
+- Time zone borders: [Natural Earth](https://www.naturalearthdata.com/) `ne_10m_time_zones`, public domain (credit is not required). Prepared for the app by `scripts/prepare-timezones.py`.
 
 This project is not affiliated with or endorsed by NASA.
 
