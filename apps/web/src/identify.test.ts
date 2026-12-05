@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cardLines, countryName, debrisOrigin, formatRcs, operatorFor, orbitalSpeedKmh, purposeFor, rcsBand, statusLabel, typeLabel } from './identify';
+import { CARD_ICONS, cardIcon, cardLines, countryName, debrisOrigin, formatRcs, operatorFor, orbitalSpeedKmh, purposeFor, rcsBand, statusLabel, typeLabel } from './identify';
 
 const STARLINK = {
   name: 'STARLINK-1008', type: 'PAY', owner: 'US', launchDate: '2019-11-11', opsStatus: 'P',
@@ -116,5 +116,27 @@ describe('richer satellite card (F026)', () => {
     expect(lines).toContain('Spent rocket stage');
     expect(lines).toContain('Launched 5 Mar 1981');
     expect(lines.join(' ')).not.toMatch(/Active|Inactive|Status/);
+  });
+});
+
+describe('card picture (F030)', () => {
+  it('shows a satellite for payloads', () => {
+    expect(cardIcon('PAY')).toBe('satellite');
+  });
+  it('shows a rocket stage for rocket bodies', () => {
+    expect(cardIcon('R/B')).toBe('rocket');
+  });
+  it('shows a rock for debris and unknown objects', () => {
+    expect(cardIcon('DEB')).toBe('rock');
+    expect(cardIcon('UNK')).toBe('rock');
+  });
+  it('shows nothing without a type', () => {
+    expect(cardIcon(undefined)).toBeNull();
+    expect(cardIcon(null)).toBeNull();
+  });
+  it('points at the three pictures', () => {
+    expect(CARD_ICONS.satellite).toEqual({ src: '/icons/card-satellite.png', alt: 'Satellite' });
+    expect(CARD_ICONS.rocket).toEqual({ src: '/icons/card-rocket.png', alt: 'Rocket stage' });
+    expect(CARD_ICONS.rock).toEqual({ src: '/icons/card-rock.png', alt: 'Debris' });
   });
 });

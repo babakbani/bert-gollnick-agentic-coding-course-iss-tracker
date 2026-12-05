@@ -74,7 +74,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F014 | Satellite data | `GET /api/satellites?group=...` | CelesTrak satellite groups (refreshed at most every 2 h) and catalogue (daily), stored in SQLite (`node:sqlite`) on a Docker volume |
 | F015 | Debris | About 2,700 debris pieces from four major break-ups, at their true relative altitudes | Positions computed with SGP4 once a second in a Web Worker; one three.js draw call |
 | F016 | Satellites | Pick a group: Brightest, GPS, OneWeb, Starlink or All active (about 15,800) | Same pipeline as F015; the chosen group is remembered |
-| F017 | Hover card | Hover over a dot for its name, operator (e.g. SpaceX), country, status, launch date and orbit | CelesTrak catalogue fields plus a small operator lookup table; nothing extra is fetched on hover |
+| F017 | Hover card | Hover over a dot for its name, operator (e.g. SpaceX), country, status, launch date and orbit (extended by F026 and F030) | CelesTrak catalogue fields plus a small operator lookup table; nothing extra is fetched on hover |
 | F018 | Sky | Sun, Moon and planets in their real directions right now | Computed in the browser from published formulas, updated every minute; checked against NASA JPL Horizons |
 | F019 | Mobile mode | Compact layout on phones; heavy layers start off there | CSS breakpoints plus a tested viewport rule |
 | F020 | Debris size | Bigger dots for bigger debris; "Radar size" on the hover card | CelesTrak catalogue radar cross section (RCS), banded small, medium and large |
@@ -87,6 +87,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F027 | Time zones | Real time zone borders with each zone's local time | Natural Earth (public domain), prepared to a 953 KB file loaded the first time the layer is turned on |
 | F028 | Earth turn and time speed | The view turns once per sidereal day; pause with `P`; run time at 1x, 60x, 600x or 3600x, then back to Live | One app clock drives the Sun, Sky, satellites, ISS and time zones; while not live the ISS is computed from its TLE |
 | F029 | Tapered trail | The ISS trail narrows and fades behind it like a comet tail; the predicted orbit fades in | A camera-facing ribbon mesh with per-vertex opacity |
+| F030 | Card pictures | The hover card shows a pixel-art satellite (floating), rocket stage (tumbling) or rock (turning) | Three self-drawn 32 x 32 PNGs made by `scripts/make-card-icons.py`; CSS animations, still when reduced motion is on |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -354,7 +355,7 @@ The course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md), original in `inp
 
 ### 3. Write a spec for every feature with `/create-feature`
 
-`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F029 came from ideas along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail).
+`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F030 came from ideas along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures).
 
 ### 4. Design the look with Claude Design
 
@@ -377,7 +378,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 242 web tests and 45 API tests now (29 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 255 web tests and 45 API tests now (30 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.

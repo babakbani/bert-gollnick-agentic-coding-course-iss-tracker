@@ -44,7 +44,7 @@ import { angleBetween, resetDuration, tweenFrame, type Vec3, type View } from '.
 import { CHASE_DEFAULTS, chasePose, travelDirection } from './orbit/chaseCamera';
 import { ringsFor } from './orbit/altitudeRings';
 import { altitudeFromDisplayRadius } from './orbit/displayRadius';
-import { orbitalSpeedKmh, rcsBand } from './identify';
+import { CARD_ICONS, orbitalSpeedKmh, rcsBand } from './identify';
 import { backToLive, createClock, formatSimTime, isLive, setRate, simTime, spinAngle, SPEEDS } from './simClock';
 import { loadSpinPaused, saveSpinPaused, shouldSpin } from './spin';
 import { inEarthShadow, periodFromTle } from './orbit/simIss';
@@ -543,6 +543,7 @@ const groupPicker = toolbar.addPicker('satellites', 'Satellite group', SATELLITE
 
 // ---- hover identification (F017) ----
 const card = createObjectCard($('objectCard'));
+for (const { src } of Object.values(CARD_ICONS)) new Image().src = src; // preload the card pictures (F030)
 const highlight = createObjectPoints(cssVar('--accent') || 'orange', 9);
 scene.add(highlight.points);
 const objectLayers = [debris, satellites];

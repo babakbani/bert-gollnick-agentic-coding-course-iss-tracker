@@ -74,6 +74,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 /* Hover card for satellites and debris (F017) */
 #objectCard { position: fixed; z-index: 5; max-width: 300px; padding: 10px 14px; border-radius: 14px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.35; color: var(--muted); pointer-events: none; }
 #objectCard[hidden] { display: none; }
+/* Picture on the hover card (F030) */
+#objectCard img.card-icon { width: 64px; height: 64px; margin: 0 auto 4px; image-rendering: pixelated; }
+#objectCard img.card-icon.rock { animation: card-spin 6s linear infinite; }
+#objectCard img.card-icon.rocket { animation: card-spin 10s linear infinite; }
+#objectCard img.card-icon.satellite { animation: card-float 3s ease-in-out infinite; }
+@keyframes card-spin { to { transform: rotate(360deg); } }
+@keyframes card-float { 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  #objectCard img.card-icon { animation: none; }
+}
 #objectCard strong { font-size: 13px; font-weight: 600; color: var(--text); }
 
 /* Altitude rings: labels and scale note (F021) */

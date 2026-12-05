@@ -1,6 +1,6 @@
 # F030: Picture on the hover card (cartoon satellite, rocket stage or tumbling rock)
 
-**Status:** Draft
+**Status:** Implemented (2026-12-05)
 **Created:** 2026-12-05
 **Related specs:** F012, F013, F015, F016, F017, F026
 
@@ -44,7 +44,7 @@ As a visitor exploring the dots around the Earth, I want a small picture on the 
 - [ ] The pictures look sharp and pixelated, not blurry, at 64 px.
 - [ ] Near the edges of the window the card, picture included, stays fully on screen.
 - [ ] The network tab shows the three PNGs loaded once at start, not on every hover.
-- [ ] Typecheck and the full test suite are green.
+- [x] Typecheck and the full test suite are green.
 
 ## Affected files
 - `scripts/make-card-icons.py` (new): pixel maps and a small PNG writer.
@@ -66,14 +66,14 @@ As a visitor exploring the dots around the Earth, I want a small picture on the 
 - **Level:** unit (plus a visual check)
 - **Runner and location:** Vitest, `apps/web/src/identify.test.ts`, `apps/web/src/ui/cardIcons.test.ts`
 - **Cases:**
-  - [ ] `cardIcon('PAY')` is `'satellite'`.
-  - [ ] `cardIcon('R/B')` is `'rocket'`.
-  - [ ] `cardIcon('DEB')` is `'rock'`; `cardIcon('UNK')` is `'rock'`.
-  - [ ] `cardIcon(undefined)` and `cardIcon(null)` are `null`.
-  - [ ] `CARD_ICONS.satellite` is `{ src: '/icons/card-satellite.png', alt: 'Satellite' }`; `CARD_ICONS.rocket` is `{ src: '/icons/card-rocket.png', alt: 'Rocket stage' }`; `CARD_ICONS.rock` is `{ src: '/icons/card-rock.png', alt: 'Debris' }`.
-  - [ ] Each PNG file exists, starts with the PNG signature (`89 50 4E 47 0D 0A 1A 0A`) and its header says 32 x 32 (bytes 16 to 23 read as width 32, height 32).
-  - [ ] Each PNG is under 4 KB.
-  - [ ] `style.css` contains `image-rendering: pixelated` for the card picture, and a `prefers-reduced-motion: reduce` rule that sets `animation: none` on it.
+  - [x] `cardIcon('PAY')` is `'satellite'`.
+  - [x] `cardIcon('R/B')` is `'rocket'`.
+  - [x] `cardIcon('DEB')` is `'rock'`; `cardIcon('UNK')` is `'rock'`.
+  - [x] `cardIcon(undefined)` and `cardIcon(null)` are `null`.
+  - [x] `CARD_ICONS.satellite` is `{ src: '/icons/card-satellite.png', alt: 'Satellite' }`; `CARD_ICONS.rocket` is `{ src: '/icons/card-rocket.png', alt: 'Rocket stage' }`; `CARD_ICONS.rock` is `{ src: '/icons/card-rock.png', alt: 'Debris' }`.
+  - [x] Each PNG file exists, starts with the PNG signature (`89 50 4E 47 0D 0A 1A 0A`) and its header says 32 x 32 (bytes 16 to 23 read as width 32, height 32).
+  - [x] Each PNG is under 4 KB.
+  - [x] `style.css` contains `image-rendering: pixelated` for the card picture, and a `prefers-reduced-motion: reduce` rule that sets `animation: none` on it.
 - **Red first:** the `cardIcon` and `CARD_ICONS` cases, then the PNG file checks.
 - **Visual check:** hover a satellite, a rocket stage and a debris piece; near each window edge; with reduced motion on.
 
@@ -86,3 +86,10 @@ As a visitor exploring the dots around the Earth, I want a small picture on the 
 ## Open questions and dependencies
 - Decided (2026-12-05): rocket stages get their own cartoon picture; the picture is 64 px on screen.
 - Depends on F017 (hover card) and F026 (card layout).
+
+## Implementation notes (2026-12-05)
+- `scripts/make-card-icons.py` draws with small shape helpers (rectangles, discs, an automatic dark outline) instead of hand-typed pixel maps; the result is the same kind of 32 x 32 pixel art. Sizes: satellite 227 B, rocket stage 173 B, rock 287 B.
+- The PNG test reads the files through Vite's `?inline` import (base64), because the web app has no Node type definitions and adding them would be a new dependency.
+- The picture gets a class with its kind (`card-icon rock`), which picks the animation.
+- Served by nginx: `/icons/card-*.png` return 200 `image/png`.
+- Unticked acceptance criteria are visual: check them in the browser.

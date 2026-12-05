@@ -152,3 +152,18 @@ export function cardLines(o: CardInput): string[] {
   ];
   return lines.filter((l): l is string => !!l);
 }
+
+// ---- picture on the hover card (F030) ----
+export type CardIcon = 'satellite' | 'rocket' | 'rock';
+export const CARD_ICONS: Record<CardIcon, { src: string; alt: string }> = {
+  satellite: { src: '/icons/card-satellite.png', alt: 'Satellite' },
+  rocket: { src: '/icons/card-rocket.png', alt: 'Rocket stage' },
+  rock: { src: '/icons/card-rock.png', alt: 'Debris' },
+};
+
+/** Which picture the card shows: payloads are satellites, rocket bodies rocket stages, the rest rocks. */
+export function cardIcon(type: string | null | undefined): CardIcon | null {
+  if (!type) return null;
+  if (type === 'PAY') return 'satellite';
+  return type === 'R/B' ? 'rocket' : 'rock';
+}
