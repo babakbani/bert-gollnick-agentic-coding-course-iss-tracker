@@ -1,18 +1,31 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Points, PointsMaterial } from 'three';
 
-/** One draw call for thousands of objects: fixed pixel-size dots, positions replaced in place. */
-export function createObjectPoints(color: string, sizePx = 2.5) {
+/**
+ * One draw call for thousands of objects: pixel-size dots, positions replaced in place.
+ * With `perPointSize`, each dot gets its own size in pixels from `update(..., sizes)` (F020).
+ */
+export function createObjectPoints(color: string, sizePx = 2.5, perPointSize = false) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(3), 3));
   geometry.setDrawRange(0, 0);
-  const material = new PointsMaterial({ color: new Color(color), size: sizePx, sizeAttenuation: false });
+  const material = new PointsMaterial({ color: new Color(color), size: perPointSize ? 1 : sizePx, sizeAttenuation: false });
+  if (perPointSize) {
+    geometry.setAttribute('pointSize', new Float32BufferAttribute(new Float32Array(1).fill(sizePx), 1));
+    // The stock shader's `size` already includes the pixel ratio; scale it per dot.
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('uniform float size;', 'uniform float size;\nattribute float pointSize;')
+        .replace('gl_PointSize = size;', 'gl_PointSize = size * pointSize;');
+    };
+  }
   const points = new Points(geometry, material);
   points.frustumCulled = false;
   points.visible = false;
   return {
     points,
-    update(positions: Float32Array, count: number) {
+    update(positions: Float32Array, count: number, sizes?: Float32Array) {
       geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+      if (perPointSize && sizes) geometry.setAttribute('pointSize', new Float32BufferAttribute(sizes, 1));
       geometry.setDrawRange(0, count);
     },
   };

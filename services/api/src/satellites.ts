@@ -34,6 +34,8 @@ export interface SatcatEntry {
   apogeeKm: number | null;
   perigeeKm: number | null;
   inclinationDeg: number | null;
+  rcsM2: number | null; // radar cross section in m², a rough size guide (F020)
+  periodMin: number | null; // minutes per orbit (F026)
 }
 
 /** Three-line TLE text to records; a record with a missing or malformed line is skipped. */
@@ -81,7 +83,7 @@ export function parseSatcatCsv(text: string): Map<number, SatcatEntry> {
   const idx = {
     id: col('NORAD_CAT_ID'), objectId: col('OBJECT_ID'), type: col('OBJECT_TYPE'), owner: col('OWNER'),
     launch: col('LAUNCH_DATE'), ops: col('OPS_STATUS_CODE'), apogee: col('APOGEE'), perigee: col('PERIGEE'),
-    incl: col('INCLINATION'),
+    incl: col('INCLINATION'), rcs: col('RCS'), period: col('PERIOD'),
   };
   if (idx.id < 0) throw new Error('satcat: NORAD_CAT_ID column missing');
   const str = (v: string | undefined) => (v === undefined || v === '' ? null : v);
@@ -101,6 +103,8 @@ export function parseSatcatCsv(text: string): Map<number, SatcatEntry> {
       apogeeKm: num(f[idx.apogee]),
       perigeeKm: num(f[idx.perigee]),
       inclinationDeg: num(f[idx.incl]),
+      rcsM2: num(f[idx.rcs]),
+      periodMin: num(f[idx.period]),
     });
   }
   return out;

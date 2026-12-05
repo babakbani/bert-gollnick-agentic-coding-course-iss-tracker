@@ -20,7 +20,7 @@ A browser app that shows the International Space Station orbiting a 3D Earth in 
 Images run typecheck and tests during the build, so a red test fails `docker compose up --build`.
 
 ## Coordinate convention (pinned by `apps/web/src/geo.test.ts`)
-`x = r cos(lat) cos(lon)`, `y = r sin(lat)`, `z = -r cos(lat) sin(lon)`, `r = R (1 + alt_km / 6371)`. Lat 0 / lon 0 is +X, North Pole +Y, lon 90E is -Z. Earth stays fixed; rotate the texture, not the formula. Day/night comes from moving the sun.
+`x = r cos(lat) cos(lon)`, `y = r sin(lat)`, `z = -r cos(lat) sin(lon)`, `r = R (1 + alt_km / 6371)`. Lat 0 / lon 0 is +X, North Pole +Y, lon 90E is -Z. Earth stays fixed; rotate the texture, not the formula. Day/night comes from moving the sun. The visible turn is the camera circling (F028); anything that shows a moment in time (Sun, Sky, satellites, simulated ISS, time zones) reads the app clock in `apps/web/src/simClock.ts`, not `Date.now()`.
 
 ## Working rules
 1. Spec before code: `/create-feature` writes `ai_docs/features/FNNN_slug.md`; build only with `/implement-feature FNNN`.
@@ -36,4 +36,4 @@ Images run typecheck and tests during the build, so a red test fails `docker com
 `threejs-specialist` (3D work), `test-engineer` (writes failing tests), `code-improver` (read-only review), and the `/council` advisors: `tech-optimist`, `risk-analyst`, `user-advocate`, `business-strategist`, `ethics-critic`.
 
 ## Features
-Backlog in the cookbook, section 7. Specs in `ai_docs/features/`.
+Backlog in the cookbook, section 7. Specs in `ai_docs/features/` (F001 to F029 implemented as of 2026-12-05).

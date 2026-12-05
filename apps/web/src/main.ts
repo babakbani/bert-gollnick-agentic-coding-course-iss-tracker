@@ -15,7 +15,7 @@ import { applyAction, clampDistance, isTypingTarget, keyToAction } from './contr
 import { subsolarPoint } from './sun';
 import { skyBodies } from './astro/sky';
 import { createSky } from './scene/sky';
-import { latLonToVector3 } from './geo';
+import { EARTH_RADIUS_KM, latLonToVector3 } from './geo';
 import { createInfoPanel } from './ui/infoPanel';
 import { renderNotice } from './ui/notice';
 import { createAstronautsPanel } from './ui/astronautsPanel';
@@ -37,6 +37,17 @@ import { createObjectLayer } from './data/objectLayer';
 import { createObjectCard } from './ui/objectCard';
 import { isBehindEarth, nearestScreenPoint } from './scene/picking';
 import { createObjectPoints } from './scene/objectPoints';
+import { dotSizeFor } from './scene/debrisSize';
+import { createAltitudeRings } from './scene/altitudeRings';
+import { createTimeZones } from './scene/timeZones';
+import { angleBetween, resetDuration, tweenFrame, type Vec3, type View } from './cameraTween';
+import { CHASE_DEFAULTS, chasePose, travelDirection } from './orbit/chaseCamera';
+import { ringsFor } from './orbit/altitudeRings';
+import { altitudeFromDisplayRadius } from './orbit/displayRadius';
+import { orbitalSpeedKmh, rcsBand } from './identify';
+import { backToLive, createClock, formatSimTime, isLive, setRate, simTime, spinAngle, SPEEDS } from './simClock';
+import { loadSpinPaused, saveSpinPaused, shouldSpin } from './spin';
+import { inEarthShadow, periodFromTle } from './orbit/simIss';
 import { loadGroup, saveGroup, SATELLITE_GROUPS, type SatelliteGroupId } from './satelliteGroups';
 
 const POLL_MS = 5000;
@@ -65,6 +76,12 @@ const toolbar = createToolbar($('toolbar'), (key) => {
   applyLayers();
 });
 
+// ---- app clock (F028): one source of time, can run faster than real time ----
+let clock = createClock(Date.now());
+const appNow = () => simTime(clock, Date.now());
+const appDate = () => new Date(appNow());
+const clockLive = () => isLive(clock, Date.now());
+
 // ---- ISS marker with easing between fixes (F004) ----
 const marker = createIssMarker();
 scene.add(marker);
@@ -88,7 +105,7 @@ let tle: TleLines | null = null;
 function refreshPrediction() {
   if (!tle) return;
   try {
-    const pts = predictOrbit(tle, new Date(), 92, 30).map((p) => {
+    const pts = predictOrbit(tle, appDate(), 92, 30).map((p) => {
       const v = markerPosition(p.lat, p.lon, p.alt);
       return new Vector3(v.x, v.y, v.z);
     });
@@ -106,13 +123,15 @@ let connection: ConnectionState = INITIAL_STATE;
 function setConnection(next: ConnectionState) {
   connection = next;
   renderNotice($('notice'), connection);
-  statusEl.textContent = { loading: 'connecting...', ok: 'live', stale: 'stale', down: 'offline' }[connection.kind];
+  if (clockLive()) statusEl.textContent = { loading: 'connecting...', ok: 'live', stale: 'stale', down: 'offline' }[connection.kind];
 }
 setConnection(INITIAL_STATE);
 
+let lastReading: IssReading | null = null;
 function onIss(r: IssReading) {
   setConnection(nextState(connection, { type: 'data', stale: r.stale, fetchedAt: r.fetchedAt }));
-  info.update(r);
+  lastReading = r;
+  if (clockLive()) info.update(r); // while time is sped up the panel shows the simulated ISS (F028)
   const fix = { lat: r.latitude, lon: r.longitude, alt: r.altitude };
   from = to ? currentFix(performance.now()) : fix;
   to = fix;
@@ -173,7 +192,7 @@ setInterval(() => void loadAstros(), 60 * 60 * 1000);
 
 // ---- day/night (F009) ----
 function updateSun() {
-  const s = subsolarPoint(new Date());
+  const s = subsolarPoint(appDate());
   const p = latLonToVector3(s.lat, s.lon, 0, 10);
   view.sun.position.set(p.x, p.y, p.z);
 }
@@ -184,7 +203,7 @@ setInterval(updateSun, 60 * 1000);
 const sky = createSky(getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#a3a6b0');
 scene.add(sky.group);
 const updateSky = () => {
-  if (shown.sky) sky.update(skyBodies(new Date())); // no work while the layer is off
+  if (shown.sky) sky.update(skyBodies(appDate())); // no work while the layer is off
 };
 updateSky();
 setInterval(updateSky, 60 * 1000);
@@ -192,16 +211,54 @@ setInterval(updateSky, 60 * 1000);
 // ---- camera controls (F008) ----
 let following = false;
 let cameraMoved = false; // the user orbited or zoomed since start or reset
+let spinBlocked = false; // the user took the camera since the last reset or resume (F028)
 /** Place the camera along the default direction, far enough back for the globe to fit (F019). */
 function frameCamera() {
   const { x, y, z } = DEFAULT_CAMERA_POSITION;
   camera.position.set(x, y, z).setLength(defaultCameraDistance(camera.aspect));
 }
 frameCamera();
+// ---- animated reset (F022): glide back to the start view instead of jumping ----
+let tween: { start: View; end: View; duration: number; t0: number } | null = null;
+function stopTween() {
+  if (!tween) return;
+  tween = null;
+  controls.enableDamping = true;
+}
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+function startReset() {
+  stopTween();
+  const offset = camera.position.clone().sub(controls.target);
+  const start: View = { dir: offset.clone().normalize().toArray() as Vec3, distance: offset.length(), target: controls.target.toArray() as Vec3 };
+  const { x, y, z } = DEFAULT_CAMERA_POSITION;
+  const end: View = { dir: new Vector3(x, y, z).normalize().toArray() as Vec3, distance: defaultCameraDistance(camera.aspect), target: [0, 0, 0] };
+  const duration = resetDuration(angleBetween(start.dir, end.dir), start.distance, end.distance);
+  if (duration === 0 || reducedMotion()) {
+    controls.target.set(0, 0, 0);
+    frameCamera();
+    spinBlocked = false;
+    return;
+  }
+  spinBlocked = true;
+  controls.enableDamping = false; // leftover drag momentum must not pull the camera off the path
+  tween = { start, end, duration, t0: performance.now() };
+}
+view.onFrame(() => {
+  if (!tween) return;
+  const f = tweenFrame(tween.start, tween.end, tween.duration, (performance.now() - tween.t0) / 1000);
+  controls.target.fromArray(f.target);
+  camera.position.fromArray(f.dir).multiplyScalar(clampDistance(f.distance)).add(controls.target);
+  if (f.done) {
+    stopTween();
+    spinBlocked = false;
+  }
+});
+
 controls.addEventListener('start', () => {
+  stopTween(); // a drag, wheel or pinch hands control back at once (F022)
   following = false; // any manual drag ends follow mode
   cameraMoved = true;
-  controls.autoRotate = false;
+  spinBlocked = true;
 });
 const spherical = new Spherical();
 function moveCamera(change: (s: Spherical) => void) {
@@ -211,22 +268,35 @@ function moveCamera(change: (s: Spherical) => void) {
   spherical.makeSafe();
   camera.position.copy(controls.target).add(new Vector3().setFromSpherical(spherical));
   cameraMoved = true;
-  controls.autoRotate = false;
+  spinBlocked = true;
 }
 const cameraTarget = {
-  rotateLeft: (a: number) => moveCamera((s) => (s.theta += a)),
-  rotateUp: (a: number) => moveCamera((s) => (s.phi -= a)),
-  dolly: (f: number) => moveCamera((s) => (s.radius *= f)),
+  rotateLeft: (a: number) => {
+    setLocked(false);
+    moveCamera((s) => (s.theta += a));
+  },
+  rotateUp: (a: number) => {
+    setLocked(false);
+    moveCamera((s) => (s.phi -= a));
+  },
+  dolly: (f: number) => (locked ? zoomChase(f) : moveCamera((s) => (s.radius *= f))),
+  toggleLock: () => {
+    if (locked) return setLocked(false);
+    if (!shown.iss || !to) return showToast('ISS position not available');
+    setLocked(true);
+  },
+  toggleSpin: () => setSpinPaused(!spinPaused),
   toggleFollow: () => {
+    setLocked(false);
+    stopTween();
     following = !following;
-    controls.autoRotate = false;
+    spinBlocked = true;
   },
   reset: () => {
+    setLocked(false);
     following = false;
     cameraMoved = false;
-    controls.target.set(0, 0, 0);
-    frameCamera();
-    controls.autoRotate = true;
+    startReset(); // animated (F022); jumps when already there or with reduced motion
   },
 };
 window.addEventListener('keydown', (e) => {
@@ -234,15 +304,18 @@ window.addEventListener('keydown', (e) => {
   const action = keyToAction(e.key);
   if (!action) return;
   e.preventDefault();
+  if (action !== 'reset') stopTween(); // any other camera key takes over (F022)
   applyAction(action, cameraTarget);
 });
 
 // ---- per frame: ease the marker, follow it if asked ----
 /** When live data is stale or down, keep the marker moving along the TLE prediction. */
 function fallbackFix() {
-  if (!tle || connection.kind === 'ok' || connection.kind === 'loading') return null;
+  if (!tle) return null;
+  const live = clockLive();
+  if (live && (connection.kind === 'ok' || connection.kind === 'loading')) return null;
   try {
-    return propagateAt(tle, new Date());
+    return propagateAt(tle, live ? new Date() : appDate()); // simulated time: always from the TLE (F028)
   } catch {
     return null;
   }
@@ -266,15 +339,202 @@ view.onFrame((now) => {
     controls.target.set(0, 0, 0);
     camera.position.copy(marker.position).normalize().multiplyScalar(dist);
   }
+  if (locked) rideAlong();
+  prevMarker.copy(marker.position);
+  if (paths.group.visible) paths.update(camera.position, shown.iss ? marker.position : null); // tapered trail (F029)
+});
+
+// ---- ISS lock view (F025): the camera rides behind and above the ISS ----
+let locked = false;
+let chaseZoom = 1; // 0.5x to 4x of the default distance
+let lastPose: ReturnType<typeof chasePose> = null;
+const prevMarker = new Vector3();
+function setLocked(on: boolean) {
+  if (on === locked) return;
+  locked = on;
+  controls.enabled = !on;
+  lastPose = null;
+  if (on) {
+    stopTween();
+    following = false;
+    cameraMoved = true;
+    spinBlocked = true;
+  } else {
+    camera.up.set(0, 1, 0);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+}
+function zoomChase(factor: number) {
+  chaseZoom = Math.min(4, Math.max(0.5, chaseZoom * factor));
+}
+/** Direction of travel: from the TLE one second ahead, else from the last frame's movement. */
+function travelDir(): Vec3 | null {
+  if (tle) {
+    try {
+      const t = appNow();
+      const a = propagateAt(tle, new Date(t));
+      const b = propagateAt(tle, new Date(t + 1000));
+      const pa = markerPosition(a.lat, a.lon, a.alt);
+      const pb = markerPosition(b.lat, b.lon, b.alt);
+      return travelDirection([pa.x, pa.y, pa.z], [pb.x, pb.y, pb.z]);
+    } catch {
+      // fall through to the marker's own movement
+    }
+  }
+  return travelDirection(prevMarker.toArray() as Vec3, marker.position.toArray() as Vec3);
+}
+function rideAlong() {
+  const dir = travelDir();
+  const pose = dir
+    ? chasePose(marker.position.toArray() as Vec3, dir, { back: CHASE_DEFAULTS.back * chaseZoom, rise: CHASE_DEFAULTS.rise * chaseZoom })
+    : null;
+  if (pose) lastPose = pose; // keep the previous pose when there is no motion yet
+  if (!lastPose) return;
+  camera.up.fromArray(lastPose.up);
+  camera.position.fromArray(lastPose.position);
+  camera.lookAt(...lastPose.lookAt);
+}
+const sceneCanvas = view.renderer.domElement;
+sceneCanvas.addEventListener('pointerdown', () => setLocked(false)); // a drag leaves the lock view
+sceneCanvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (!locked) return;
+    e.preventDefault();
+    zoomChase(e.deltaY > 0 ? 1.1 : 1 / 1.1);
+  },
+  { passive: false },
+);
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+function showToast(text: string) {
+  const el = $('toast');
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), 3000);
+}
+
+// ---- the Earth's turn, pause and time speed (F028) ----
+const Y_AXIS = new Vector3(0, 1, 0);
+let spinPaused = loadSpinPaused(localStorage);
+const spinBtn = $('spinBtn');
+const liveBtn = $('liveBtn');
+const speedBtns = SPEEDS.map((rate) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = `${rate}x`;
+  b.addEventListener('click', () => setSpeed(rate));
+  $('speeds').append(b);
+  return { rate, b };
+});
+function setSpinPaused(on: boolean) {
+  spinPaused = on;
+  if (!on) spinBlocked = false; // resuming is an explicit request to turn again
+  saveSpinPaused(localStorage, on);
+  renderTimeControls();
+}
+spinBtn.addEventListener('click', () => setSpinPaused(!spinPaused));
+function setSpeed(rate: number) {
+  clock = setRate(clock, rate, Date.now());
+  onClockChange();
+}
+liveBtn.addEventListener('click', () => {
+  clock = backToLive(Date.now());
+  onClockChange();
+});
+function onClockChange() {
+  renderTimeControls();
+  updateSun();
+  updateSky();
+  if (clockLive()) {
+    paths.setTrail(trail.points()); // back to the live trail and prediction
+    refreshPrediction();
+    if (lastReading) info.update(lastReading);
+    setConnection(connection);
+  } else {
+    simulateIss();
+  }
+}
+function renderTimeControls() {
+  spinBtn.setAttribute('aria-pressed', String(spinPaused));
+  spinBtn.setAttribute('aria-label', spinPaused ? 'Resume spin' : 'Pause spin');
+  spinBtn.classList.toggle('paused', spinPaused);
+  for (const { rate, b } of speedBtns) b.setAttribute('aria-pressed', String(clock.rate === rate));
+  liveBtn.hidden = clockLive();
+}
+renderTimeControls();
+
+const toVector = (p: { lat: number; lon: number; alt: number }) => {
+  const v = markerPosition(p.lat, p.lon, p.alt);
+  return new Vector3(v.x, v.y, v.z);
+};
+/** The ISS at the simulated time, from the TLE: trail, prediction and info panel (F028). */
+function simulateIss() {
+  if (!tle) return;
+  const d = appDate();
+  try {
+    const p = propagateAt(tle, d);
+    paths.setTrail(predictOrbit(tle, new Date(d.getTime() - 90 * 60_000), 90, 30).map(toVector));
+    paths.setPrediction(predictOrbit(tle, d, 92, 30).map(toVector));
+    const period = periodFromTle(tle.line2);
+    const sun = subsolarPoint(d);
+    const sv = latLonToVector3(sun.lat, sun.lon, 0, 1);
+    const pv = latLonToVector3(p.lat, p.lon, p.alt, EARTH_RADIUS_KM);
+    info.simulate(
+      { ...p, speedKmh: period ? orbitalSpeedKmh(period, p.alt) : null, eclipsed: inEarthShadow([pv.x, pv.y, pv.z], [sv.x, sv.y, sv.z]) },
+      d,
+    );
+    statusEl.textContent = formatSimTime(d);
+  } catch (err) {
+    console.error('Simulated ISS failed', err);
+  }
+}
+
+let lastSimMs = appNow();
+let lastFastUpdate = 0;
+let lastIssSim = 0;
+view.onFrame(() => {
+  const real = Date.now();
+  const sim = simTime(clock, real);
+  const dt = (sim - lastSimMs) / 1000;
+  lastSimMs = sim;
+  const spin = shouldSpin({ paused: spinPaused, userMoved: spinBlocked, following, locked, tweening: tween !== null });
+  if (spin && dt > 0 && dt < 86_400) {
+    camera.position.sub(controls.target).applyAxisAngle(Y_AXIS, spinAngle(dt)).add(controls.target);
+  }
+  if (clock.rate > 1 && real - lastFastUpdate > 100) {
+    lastFastUpdate = real;
+    updateSun();
+    updateSky();
+  }
+  if (!clockLive() && real - lastIssSim > 1000) {
+    lastIssSim = real;
+    simulateIss();
+  }
+  liveBtn.hidden = clockLive();
 });
 
 // ---- debris layer (F015) ----
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const debris = createObjectLayer({ scene, color: cssVar('--debris') || 'tomato', onError: (m) => toolbar.setError('debris', m) });
+const debris = createObjectLayer({
+  scene,
+  color: cssVar('--debris') || 'tomato',
+  onError: (m) => toolbar.setError('debris', m),
+  sizeOf: (o) => dotSizeFor(rcsBand(o.rcsM2)), // bigger dots for bigger radar size (F020)
+  now: appNow,
+  fast: () => clock.rate > 1,
+});
 
 // ---- satellites layer with group picker (F016) ----
 let satGroup: SatelliteGroupId = loadGroup(localStorage);
-const satellites = createObjectLayer({ scene, color: cssVar('--satellite') || 'skyblue', onError: (m) => toolbar.setError('satellites', m) });
+const satellites = createObjectLayer({
+  scene,
+  color: cssVar('--satellite') || 'skyblue',
+  onError: (m) => toolbar.setError('satellites', m),
+  now: appNow,
+  fast: () => clock.rate > 1,
+});
 const groupPicker = toolbar.addPicker('satellites', 'Satellite group', SATELLITE_GROUPS, satGroup, (id) => {
   satGroup = id as SatelliteGroupId;
   saveGroup(satGroup, localStorage);
@@ -322,9 +582,11 @@ function pick() {
   const obj = best ? best.layer.objectAt(best.i) : undefined;
   if (!best || !obj) return hideCard();
   const { positions } = best.layer.drawn();
-  highlight.update(new Float32Array(positions.subarray(best.i * 3, best.i * 3 + 3)), 1);
+  const at = new Float32Array(positions.subarray(best.i * 3, best.i * 3 + 3));
+  highlight.update(at, 1);
+  const nowAltitudeKm = altitudeFromDisplayRadius(Math.hypot(at[0]!, at[1]!, at[2]!)); // F021
   highlight.points.visible = true;
-  card.show(obj, pointer);
+  card.show({ ...obj, nowAltitudeKm }, pointer);
 }
 
 const canvas = view.renderer.domElement;
@@ -349,6 +611,28 @@ view.onFrame(() => {
   if (pickDirty) pick();
 });
 
+// ---- altitude rings at the globe's edge (F021) ----
+const altitudeRings = createAltitudeRings(scene, $('altLabels'), {
+  ring: cssVar('--muted') || '#a3a6b0',
+  iss: cssVar('--accent') || '#f5a524',
+});
+view.onFrame(() => {
+  if (!shown.altitude) return;
+  const c = view.renderer.domElement;
+  altitudeRings.update(camera, ringsFor(to?.alt ?? 420, shown.satellites), { width: c.clientWidth, height: c.clientHeight });
+});
+
+// ---- time zones (F027) ----
+const timeZones = createTimeZones(scene, $('tzLabels'), cssVar('--muted') || '#a3a6b0', {
+  busy: (on) => toolbar.setBusy('timeZones', on),
+  error: (m) => toolbar.setError('timeZones', m),
+});
+view.onFrame(() => {
+  if (!shown.timeZones) return;
+  const c = view.renderer.domElement;
+  timeZones.update(camera, appDate(), { width: c.clientWidth, height: c.clientHeight });
+});
+
 // ---- apply layer toggles ----
 const compactNote = $('compactNote');
 function applyLayers() {
@@ -368,6 +652,9 @@ function applyLayers() {
   else satellites.hide();
   hideCard();
   sky.group.visible = shown.sky;
+  altitudeRings.setVisible(shown.altitude);
+  void timeZones.setVisible(shown.timeZones);
+  $('altNote').hidden = !shown.altitude;
   updateSky();
   const light = lightingFor(shown.dayNight);
   view.ambient.intensity = light.ambient;
@@ -386,7 +673,7 @@ function onViewportChange() {
       view.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio, compact));
       applyLayers();
     }
-    if (!cameraMoved && !following) {
+    if (!cameraMoved && !following && !tween && !locked) {
       camera.position.setLength(defaultCameraDistance(camera.aspect)); // keep the direction, refit
     }
   }, 150);

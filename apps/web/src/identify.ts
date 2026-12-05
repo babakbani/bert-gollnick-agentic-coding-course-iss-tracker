@@ -25,16 +25,29 @@ const COUNTRIES: Record<string, string> = {
 
 const TYPES: Record<string, string> = { PAY: 'Payload', 'R/B': 'Rocket body', DEB: 'Debris', UNK: 'Unknown object' };
 
+// Plain-word statuses (F026).
 const STATUSES: Record<string, string> = {
-  '+': 'Operational',
-  '-': 'Not operational',
-  P: 'Partially operational',
+  '+': 'Active',
+  '-': 'Inactive (decommissioned or failed)',
+  P: 'Partly active',
   B: 'Backup',
   S: 'Spare',
   X: 'Extended mission',
   D: 'Decayed',
-  '': 'Status unknown',
+  '': 'Status not published',
 };
+
+// What a satellite is for, from its name (F026). First match wins.
+const PURPOSES: [prefixes: string[], purpose: string][] = [
+  [['STARLINK', 'ONEWEB', 'KUIPER'], 'Communications (internet)'],
+  [['IRIDIUM', 'GLOBALSTAR', 'ORBCOMM'], 'Communications (phone and data)'],
+  [['INTELSAT', 'SES', 'EUTELSAT', 'ASTRA', 'TDRS'], 'Communications (TV, relay)'],
+  [['GPS', 'NAVSTAR', 'GALILEO', 'GLONASS', 'BEIDOU'], 'Navigation'],
+  [['NOAA', 'GOES', 'METOP', 'METEOR', 'HIMAWARI', 'FENGYUN'], 'Weather'],
+  [['LANDSAT', 'SENTINEL', 'WORLDVIEW', 'PLANET', 'FLOCK'], 'Earth observation'],
+  [['ISS', 'TIANGONG', 'CSS'], 'Crewed space station'],
+  [['HST', 'HUBBLE'], 'Space telescope'],
+];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -48,6 +61,25 @@ export function operatorFor(name: string): string | null {
 export const countryName = (code: string): string => COUNTRIES[code] ?? code;
 export const typeLabel = (code: string): string => TYPES[code] ?? code;
 export const statusLabel = (code: string): string => STATUSES[code] ?? `Status ${code}`;
+
+export function purposeFor(name: string, type?: string | null): string | null {
+  if (type === 'R/B') return 'Spent rocket stage';
+  if (type === 'DEB') return 'Debris';
+  const upper = name.toUpperCase();
+  return PURPOSES.find(([prefixes]) => prefixes.some((p) => upper.startsWith(p)))?.[1] ?? null;
+}
+
+const MU_KM3_S2 = 398600.4418;
+const EARTH_RADIUS_KM = 6371;
+/** Speed in km/h from the orbital period: vis-viva at the current altitude, else the mean speed. */
+export function orbitalSpeedKmh(periodMin: number, nowAltitudeKm?: number | null): number {
+  const t = periodMin * 60;
+  const a = Math.cbrt(MU_KM3_S2 * (t / (2 * Math.PI)) ** 2);
+  const kms = nowAltitudeKm != null
+    ? Math.sqrt(MU_KM3_S2 * (2 / (EARTH_RADIUS_KM + nowAltitudeKm) - 1 / a))
+    : (2 * Math.PI * a) / t;
+  return kms * 3600;
+}
 
 export function debrisOrigin(name: string): string | null {
   const upper = name.toUpperCase();
@@ -65,6 +97,21 @@ function formatDate(iso: string): string | null {
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
 }
 
+export type RcsBand = 'small' | 'medium' | 'large';
+
+/** Space-Track's usual radar cross section bands: small below 0.1 m², large above 1 m² (F020). */
+export function rcsBand(rcsM2: number | null | undefined): RcsBand | null {
+  if (rcsM2 == null) return null;
+  if (rcsM2 < 0.1) return 'small';
+  return rcsM2 <= 1 ? 'medium' : 'large';
+}
+
+const WHOLE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+export function formatRcs(rcsM2: number): string {
+  if (rcsM2 < 0.01) return '<0.01 m²';
+  return `${rcsM2 < 10 ? rcsM2.toFixed(2) : WHOLE.format(rcsM2)} m²`;
+}
+
 export interface CardInput {
   name: string;
   type?: string | null;
@@ -74,28 +121,34 @@ export interface CardInput {
   apogeeKm?: number | null;
   perigeeKm?: number | null;
   inclinationDeg?: number | null;
+  rcsM2?: number | null;
+  periodMin?: number | null;
+  /** Altitude right now, from the drawn position (F021). */
+  nowAltitudeKm?: number | null;
 }
 
-/** Up to four lines of card text; unknown fields are left out. */
+/** One fact per line (F026): name, who, what for, status and launch, orbit, orbit details, origin. */
 export function cardLines(o: CardInput): string[] {
   const join = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
-  const lines = [join([o.name, operatorFor(o.name), o.owner ? countryName(o.owner) : null])];
-
+  const isObject = o.type === 'R/B' || o.type === 'DEB'; // never "active": no status words
   const launched = o.launchDate ? formatDate(o.launchDate) : null;
-  const second = join([
-    o.type ? typeLabel(o.type) : null,
-    o.opsStatus != null && o.type !== 'DEB' ? statusLabel(o.opsStatus) : null,
-    launched ? `Launched ${launched}` : null,
-  ]);
-  if (second) lines.push(second);
-
-  const orbit = join([
-    o.perigeeKm != null && o.apogeeKm != null ? `Altitude ${Math.round(o.perigeeKm)} to ${Math.round(o.apogeeKm)} km` : null,
-    o.inclinationDeg != null ? `Inclination ${o.inclinationDeg.toFixed(1)}°` : null,
-  ]);
-  if (orbit) lines.push(orbit);
-
-  const origin = debrisOrigin(o.name);
-  if (origin) lines.push(origin);
-  return lines;
+  const what = purposeFor(o.name, o.type) ?? (o.type && o.type !== 'PAY' ? typeLabel(o.type) : null);
+  const lines = [
+    o.name,
+    join([operatorFor(o.name), o.owner ? countryName(o.owner) : null]),
+    what,
+    join([o.opsStatus != null && !isObject ? statusLabel(o.opsStatus) : null, launched ? `Launched ${launched}` : null]),
+    join([
+      o.perigeeKm != null && o.apogeeKm != null ? `Altitude ${Math.round(o.perigeeKm)} to ${Math.round(o.apogeeKm)} km` : null,
+      o.nowAltitudeKm != null ? `Now ${WHOLE.format(o.nowAltitudeKm)} km` : null,
+      o.periodMin != null ? `${WHOLE.format(Math.round(orbitalSpeedKmh(o.periodMin, o.nowAltitudeKm) / 100) * 100)} km/h` : null,
+    ]),
+    join([
+      o.periodMin != null ? `Orbits every ${o.periodMin.toFixed(1)} min` : null,
+      o.inclinationDeg != null ? `Inclination ${o.inclinationDeg.toFixed(1)}°` : null,
+      o.rcsM2 != null ? `Radar size ${formatRcs(o.rcsM2)} (${rcsBand(o.rcsM2)})` : null,
+    ]),
+    debrisOrigin(o.name),
+  ];
+  return lines.filter((l): l is string => !!l);
 }

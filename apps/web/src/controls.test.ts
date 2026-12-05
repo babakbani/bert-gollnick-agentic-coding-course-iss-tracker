@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { applyAction, clampDistance, isTypingTarget, keyToAction, type ControlTarget } from './controls';
 
 const target = (): ControlTarget => ({
-  rotateLeft: vi.fn(), rotateUp: vi.fn(), dolly: vi.fn(), toggleFollow: vi.fn(), reset: vi.fn(),
+  rotateLeft: vi.fn(), rotateUp: vi.fn(), dolly: vi.fn(), toggleFollow: vi.fn(), reset: vi.fn(), toggleLock: vi.fn(), toggleSpin: vi.fn(),
 });
 
 describe('keyToAction', () => {
@@ -64,5 +64,30 @@ describe('isTypingTarget', () => {
     expect(isTypingTarget({ tagName: 'TEXTAREA' })).toBe(true);
     expect(isTypingTarget({ tagName: 'CANVAS' })).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe('ISS lock key (F025)', () => {
+  it('maps L to toggleLock and calls the target once', () => {
+    expect(keyToAction('l')).toBe('toggleLock');
+    expect(keyToAction('L')).toBe('toggleLock');
+    const t = target();
+    applyAction('toggleLock', t);
+    expect(t.toggleLock).toHaveBeenCalledOnce();
+  });
+  it('regression: F still follows and R still resets', () => {
+    expect(keyToAction('f')).toBe('toggleFollow');
+    expect(keyToAction('r')).toBe('reset');
+  });
+});
+
+describe('pause key (F028)', () => {
+  it('maps P to toggleSpin and calls the target once', () => {
+    expect(keyToAction('p')).toBe('toggleSpin');
+    expect(keyToAction('P')).toBe('toggleSpin');
+    const t = target();
+    applyAction('toggleSpin', t);
+    expect(t.toggleSpin).toHaveBeenCalledOnce();
+    expect(keyToAction('r')).toBe('reset');
   });
 });

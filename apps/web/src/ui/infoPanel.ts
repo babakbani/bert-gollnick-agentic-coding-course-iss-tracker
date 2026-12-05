@@ -1,4 +1,5 @@
 import type { IssReading } from '../data/issClient';
+import { formatSimTime } from '../simClock';
 import { formatAltitude, formatLat, formatLon, formatSpeed, formatTime, formatVisibility } from './format';
 
 const FIELDS = [
@@ -27,8 +28,20 @@ export function createInfoPanel(container: HTMLElement) {
   }
   container.append(dl);
 
+  const updatedLabel = values.updated.previousElementSibling as HTMLElement;
   return {
+    /** Position worked out from the TLE at a simulated time (F028). */
+    simulate(p: { lat: number; lon: number; alt: number; speedKmh: number | null; eclipsed: boolean }, at: Date) {
+      values.lat.textContent = formatLat(p.lat);
+      values.lon.textContent = formatLon(p.lon);
+      values.alt.textContent = formatAltitude(p.alt);
+      values.speed.textContent = p.speedKmh == null ? '...' : formatSpeed(p.speedKmh);
+      values.sun.textContent = formatVisibility(p.eclipsed ? 'eclipsed' : 'daylight');
+      updatedLabel.textContent = 'Simulated';
+      values.updated.textContent = formatSimTime(at).replace('Simulated ', '');
+    },
     update(r: IssReading) {
+      updatedLabel.textContent = 'Last updated';
       values.lat.textContent = formatLat(r.latitude);
       values.lon.textContent = formatLon(r.longitude);
       values.alt.textContent = formatAltitude(r.altitude);

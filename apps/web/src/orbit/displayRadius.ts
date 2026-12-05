@@ -13,3 +13,10 @@ export function displayRadius(altitudeKm: number): number {
   if (alt <= KNEE_KM) return 1 + (SCALE * alt) / EARTH_RADIUS_KM;
   return KNEE_R + LOG_GAIN * Math.log1p((alt - KNEE_KM) / LOG_SPAN_KM);
 }
+
+/** Inverse of displayRadius: a drawn radius back to km above the surface (F021). */
+export function altitudeFromDisplayRadius(r: number): number {
+  if (r <= 1) return 0;
+  if (r <= KNEE_R) return ((r - 1) * EARTH_RADIUS_KM) / SCALE;
+  return KNEE_KM + LOG_SPAN_KM * Math.expm1((r - KNEE_R) / LOG_GAIN);
+}

@@ -5,14 +5,22 @@ import { createObjectPoints } from '../scene/objectPoints';
 import { fetchSatellites, type SpaceObject } from './satellitesClient';
 
 const TICK_MS = 1000;
+const FAST_TICK_MS = 100;
 const REFRESH_MS = 2 * 60 * 60 * 1000; // matches the API's CelesTrak limit
 
 export function createObjectLayer(opts: {
   scene: Scene;
   color: string;
   onError: (message: string | null) => void;
+  /** Optional dot size in pixels per object (F020: debris by radar size). */
+  sizeOf?: (o: SpaceObject) => number;
+  /** The app clock in ms (F028); defaults to real time. */
+  now?: () => number;
+  /** True while time runs faster than real time: positions are updated up to 10 times a second (F028). */
+  fast?: () => boolean;
 }) {
-  const dots = createObjectPoints(opts.color);
+  const now = opts.now ?? Date.now;
+  const dots = createObjectPoints(opts.color, 2.5, Boolean(opts.sizeOf));
   opts.scene.add(dots.points);
   const worker = new Worker(new URL('../orbit/satWorker.ts', import.meta.url), { type: 'module' });
 
@@ -24,12 +32,24 @@ export function createObjectLayer(opts: {
   let timer: ReturnType<typeof setInterval> | undefined;
   let loading: Promise<void> | null = null;
 
+  let waiting = false; // a tick is with the worker; do not queue more
+  let lastTick = 0;
   worker.onmessage = (e: MessageEvent<{ positions: Float32Array; indices: Int32Array; count: number }>) => {
+    waiting = false;
     if (!timer) return; // hidden meanwhile
     ({ indices, count } = e.data);
-    dots.update(e.data.positions, count);
+    let sizes: Float32Array | undefined;
+    if (opts.sizeOf) {
+      sizes = new Float32Array(count);
+      for (let i = 0; i < count; i++) sizes[i] = opts.sizeOf(objects[indices[i]!]!);
+    }
+    dots.update(e.data.positions, count, sizes);
   };
-  const tick = () => worker.postMessage({ type: 'tick', time: Date.now() });
+  const tick = () => {
+    waiting = true;
+    lastTick = Date.now();
+    worker.postMessage({ type: 'tick', time: now() });
+  };
 
   async function load(g: string) {
     try {
@@ -60,8 +80,9 @@ export function createObjectLayer(opts: {
       dots.points.visible = true;
       timer ??= setInterval(() => {
         if (Date.now() - loadedAt > REFRESH_MS && group) void load(group).catch(() => {});
-        tick();
-      }, TICK_MS);
+        if (waiting && Date.now() - lastTick < 5 * TICK_MS) return;
+        if (opts.fast?.() || Date.now() - lastTick >= TICK_MS) tick();
+      }, FAST_TICK_MS);
     },
     hide() {
       clearInterval(timer);

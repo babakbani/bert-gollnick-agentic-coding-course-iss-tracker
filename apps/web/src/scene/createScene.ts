@@ -83,8 +83,7 @@ export function createScene(container: HTMLElement): SceneHandle {
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.autoRotate = true; // the camera circles; the Earth itself stays fixed
-  controls.autoRotateSpeed = 0.3;
+  controls.autoRotate = false; // the view turns with the app clock instead (F028, main.ts)
   controls.minDistance = MIN_DISTANCE;
   controls.maxDistance = MAX_DISTANCE;
 
@@ -109,7 +108,7 @@ export function createScene(container: HTMLElement): SceneHandle {
 
   renderer.setAnimationLoop((t) => {
     for (const fn of frameFns) fn(t);
-    controls.update();
+    if (controls.enabled) controls.update(); // off while the ISS lock view (F025) drives the camera
     renderer.render(scene, camera);
   });
 

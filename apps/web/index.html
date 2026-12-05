@@ -11,15 +11,29 @@
     <header id="hud">ISS Tracker <span id="status">starting...</span></header>
     <nav id="toolbar" aria-label="Layers"></nav>
     <p id="compactNote" role="status" aria-live="polite" hidden></p>
+    <div id="altLabels" aria-hidden="true" hidden></div>
+    <p id="altNote" hidden>Heights below 2,000 km shown 5x, higher orbits compressed.</p>
     <div id="notice" role="status" aria-live="polite" hidden></div>
+    <div id="tzLabels" aria-hidden="true" hidden></div>
+    <p id="toast" role="status" aria-live="polite" hidden></p>
     <aside id="info" class="glass" aria-label="ISS position"></aside>
     <aside id="astros"></aside>
     <div id="objectCard" class="glass" role="status" aria-live="polite" hidden></div>
+    <div id="timeControls" role="group" aria-label="Time">
+      <button id="spinBtn" type="button" aria-pressed="false" aria-label="Pause spin">
+        <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" /><rect x="9.5" y="2" width="3.5" height="12" rx="1" /></svg>
+        <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>
+      </button>
+      <div id="speeds" role="group" aria-label="Time speed"></div>
+      <button id="liveBtn" type="button" hidden>Live</button>
+    </div>
     <p id="hint">
       <span>Drag to orbit</span><span>Scroll to zoom</span>
       <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> orbit</span>
       <span><kbd>+</kbd><kbd>-</kbd> zoom</span>
       <span><kbd>F</kbd> follow</span>
+      <span><kbd>L</kbd> lock onto ISS</span>
+      <span><kbd>P</kbd> pause spin</span>
       <span><kbd>R</kbd> reset</span>
     </p>
     <script type="module" src="/src/main.ts"></script>

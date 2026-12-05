@@ -2,7 +2,7 @@
 
 export type ControlAction =
   | 'orbitLeft' | 'orbitRight' | 'orbitUp' | 'orbitDown'
-  | 'zoomIn' | 'zoomOut' | 'toggleFollow' | 'reset';
+  | 'zoomIn' | 'zoomOut' | 'toggleFollow' | 'reset' | 'toggleLock' | 'toggleSpin';
 
 export interface ControlTarget {
   rotateLeft(angleRad: number): void;
@@ -10,6 +10,8 @@ export interface ControlTarget {
   dolly(factor: number): void; // < 1 moves closer
   toggleFollow(): void;
   reset(): void;
+  toggleLock(): void; // F025: ride along with the ISS
+  toggleSpin(): void; // F028: pause or resume the Earth's turn
 }
 
 export const MIN_DISTANCE = 1.3;
@@ -23,7 +25,7 @@ const KEYS: Record<string, ControlAction> = {
   arrowup: 'orbitUp', w: 'orbitUp',
   arrowdown: 'orbitDown', s: 'orbitDown',
   '+': 'zoomIn', '=': 'zoomIn', '-': 'zoomOut',
-  f: 'toggleFollow', r: 'reset',
+  f: 'toggleFollow', r: 'reset', l: 'toggleLock', p: 'toggleSpin',
 };
 
 export const keyToAction = (key: string): ControlAction | null => KEYS[key.toLowerCase()] ?? null;
@@ -38,6 +40,8 @@ export function applyAction(action: ControlAction, t: ControlTarget): void {
     case 'zoomOut': return t.dolly(1 / ZOOM_STEP);
     case 'toggleFollow': return t.toggleFollow();
     case 'reset': return t.reset();
+    case 'toggleLock': return t.toggleLock();
+    case 'toggleSpin': return t.toggleSpin();
   }
 }
 

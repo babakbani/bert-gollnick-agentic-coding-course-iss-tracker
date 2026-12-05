@@ -2,7 +2,7 @@
 
 ![ISS Tracker: the International Space Station on its orbit around a 3D Earth, surrounded by space debris and satellites, with the Sun, Moon, Mercury and Venus in the sky, layer toggles along the top, the people in space on the right and live position, altitude and speed along the bottom](docs/images/iss-tracker-screenshot-2026-12-04.png)
 
-A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
+A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, show real time zones, and speed time up to watch a whole day pass in 24 seconds. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
 
 Built during Bert Gollnick's Agentic Coding course with Claude Code, spec-first and test-driven: see [How we built this with Claude](#how-we-built-this-with-claude).
 
@@ -25,8 +25,10 @@ Open **http://localhost:8081**. To stop it:
 ```
 
 - **Different port:** copy `.env.example` to `.env` and set `WEB_PORT` (default 8081).
-- **First start:** the Docker build runs the typecheck and all unit tests, so a failing test stops the build. The first time you turn on Debris or Satellites, the API downloads the data from CelesTrak (a few seconds); after that it is stored in SQLite on the `sat-data` Docker volume and survives restarts.
+- **First start:** the Docker build runs the typecheck and all unit tests, so a failing test stops the build. The first time you turn on Debris or Satellites, the API downloads the data from CelesTrak (a few seconds); after that it is stored in SQLite on the `iss-tracker-sat-data` Docker volume and survives restarts.
 - **Logs:** `docker compose logs -f api` shows any upstream failures.
+- **Names in Docker Desktop:** the group is `iss-tracker`, with the containers `iss-tracker-web-frontend` (Web Front-end) and `iss-tracker-backend-api` (Back-end & API), and the volume `iss-tracker-sat-data`. Only one copy of the app can run at a time.
+- **Upgrading from before these names:** run `./scripts/down.sh` on the old version first, so the old containers do not linger. The old cache volume can then be removed with `docker volume rm bert-gollnick-agentic-coding-course-iss-tracker_sat-data`; the new one fills itself on first use.
 - **Vercel:** the deployed frontend shows the globe, day/night and the Sky layer. Live ISS data, orbits, the crew list, debris and satellites need the API, which currently runs only in Docker.
 
 ### Developing without Docker (optional)
@@ -75,6 +77,16 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F017 | Hover card | Hover over a dot for its name, operator (e.g. SpaceX), country, status, launch date and orbit | CelesTrak catalogue fields plus a small operator lookup table; nothing extra is fetched on hover |
 | F018 | Sky | Sun, Moon and planets in their real directions right now | Computed in the browser from published formulas, updated every minute; checked against NASA JPL Horizons |
 | F019 | Mobile mode | Compact layout on phones; heavy layers start off there | CSS breakpoints plus a tested viewport rule |
+| F020 | Debris size | Bigger dots for bigger debris; "Radar size" on the hover card | CelesTrak catalogue radar cross section (RCS), banded small, medium and large |
+| F021 | Altitude rings | Labelled rings at the globe's edge for the ISS, 800 km, 2,000 km, GPS and geostationary heights | Drawn every frame at the visible edge; an Altitude layer |
+| F022 | Animated reset | `R` glides back to the start view, speeding up then slowing down, zooming in or out on the way | Tested easing; jumps instead when the system asks for reduced motion |
+| F023 | Docker names | Readable container, image and volume names in Docker Desktop | `docker-compose.yml` names and labels |
+| F024 | Toolbar order | ISS and Spacewalker side by side, Astronauts last | Layer order in `layers.ts` |
+| F025 | ISS lock view | `L` rides along behind the ISS while the Earth flows beneath it | Chase camera from the TLE's direction of travel |
+| F026 | Satellite profile | Hover card with owner, purpose, plain-word status, launch date, speed and orbit period | Catalogue fields (including period) plus name rules for purpose |
+| F027 | Time zones | Real time zone borders with each zone's local time | Natural Earth (public domain), prepared to a 953 KB file loaded the first time the layer is turned on |
+| F028 | Earth turn and time speed | The view turns once per sidereal day; pause with `P`; run time at 1x, 60x, 600x or 3600x, then back to Live | One app clock drives the Sun, Sky, satellites, ISS and time zones; while not live the ISS is computed from its TLE |
+| F029 | Tapered trail | The ISS trail narrows and fades behind it like a comet tail; the predicted orbit fades in | A camera-facing ribbon mesh with per-vertex opacity |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -86,6 +98,9 @@ Debris, Satellites and Sky start off; turn them on in the toolbar.
 | Arrow keys or WASD | Orbit |
 | `+` / `-` | Zoom |
 | `F` | Follow the ISS |
+| `L` | Lock onto the ISS (ride along); drag, `L`, `F` or `R` to leave |
+| `P` or the pause button | Pause or resume the Earth's turn |
+| `1x` `60x` `600x` `3600x`, `Live` (bottom right) | Speed up time; `Live` returns to real time |
 | `R` | Reset the view |
 | Hover a dot (tap on touch screens) | Identify a satellite or debris piece; `Esc` hides the card |
 
@@ -100,7 +115,8 @@ All of them are free and need no API key. Only our API server calls them (see [A
 | [Where the ISS at?](https://wheretheiss.at/w/developer) `/v1/satellites/25544` | Live latitude, longitude, altitude, speed and visibility (daylight or eclipsed), as JSON over HTTPS | F003 to F006: ISS marker, info panel, stale notice. Rate limit 350 requests per 5 minutes; we poll at most every 5 s. |
 | [CelesTrak](https://celestrak.org/) GP data, `CATNR=25544` | The ISS's current orbital elements (TLE text) | F007: orbit trail and predicted orbit; the marker's fallback motion when live data is down |
 | CelesTrak GP groups (`visual`, `gps-ops`, `oneweb`, `starlink`, `active`, four debris groups) | TLEs for up to about 15,800 satellites and about 2,700 debris pieces | F014 to F016: Satellites and Debris layers, refreshed at most every 2 hours as CelesTrak [asks](https://celestrak.org/NORAD/documentation/gp-data-formats.php) |
-| CelesTrak satellite catalogue (`satcat.csv`) | Object type, owner country, launch date, status, apogee, perigee and inclination for 71,000 objects | F017: hover card. Downloaded once a day and stored in SQLite. |
+| CelesTrak satellite catalogue (`satcat.csv`) | Object type, owner country, launch date, status, apogee, perigee, inclination, period and radar cross section for 71,000 objects | F017, F020, F026: hover card and debris dot size. Downloaded once a day and stored in SQLite. |
+| [Natural Earth](https://www.naturalearthdata.com/) `ne_10m_time_zones` | Time zone borders and UTC offsets, public domain | F027: Time zones layer. Downloaded once by `scripts/prepare-timezones.py` into `apps/web/public/data/time_zones.json`; the app never calls Natural Earth. |
 | [Open Notify](http://open-notify.org/) `astros.json` | Names of the people in space and their craft, as JSON over HTTP only | F010: people in space panel. It can lag behind real crew changes. |
 | [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) | Reference positions of the Moon and planets, fetched once while writing tests | F018: hard-coded expected values in the Sky tests. The app itself does not call it; it computes positions in the browser from JPL's *Approximate Positions of the Planets* and a low-precision lunar formula. |
 
@@ -157,9 +173,10 @@ The browser asks only our own server; the Express API fetches from the outside s
 | ISS position, altitude, speed, sunlight | [wheretheiss.at](https://wheretheiss.at/w/developer) `/v1/satellites/25544` | HTTPS, JSON | Every 5 s | At most every 5 s (15 s timeout, one retry) | None | Free; rate limit 350 requests per 5 minutes, we use at most 60 |
 | ISS orbital elements (TLE) | [CelesTrak](https://celestrak.org/) GP, `CATNR=25544` | HTTPS, TLE text | Every 30 min | At most every 2 h | None | Free; CelesTrak asks for each data set to be downloaded no more than once every 2 hours |
 | Satellite and debris orbits | CelesTrak GP groups | HTTPS, TLE text | When a layer is turned on, then every 2 h | At most every 2 h per group, stored in SQLite | None | Free; same 2-hour guidance |
-| Satellite catalogue (owner, type, launch) | CelesTrak `satcat.csv` | HTTPS, CSV (about 7 MB) | With the groups above | At most once a day, stored in SQLite | None | Free |
+| Satellite catalogue (owner, type, launch, period, radar size) | CelesTrak `satcat.csv` | HTTPS, CSV (about 7 MB) | With the groups above | At most once a day, stored in SQLite | None | Free |
 | People in space | [Open Notify](http://open-notify.org/) `astros.json` | HTTP only, JSON | Every hour | At most every hour | None | Free; HTTP only, which is why it must go through our server (a browser on HTTPS would block it) |
 | Sun, Moon, planets | None (computed in the browser) | Not applicable | Not applicable | Not applicable | None | Free |
+| Time zone borders | None at run time; [Natural Earth](https://www.naturalearthdata.com/) prepared once into a static file | Static JSON from our own site (953 KB) | Once, the first time the layer is turned on | Not applicable | None | Public domain |
 
 No API keys are needed anywhere. If one is added later, it goes in `.env` (git-ignored), is read only by `services/api`, and never reaches the browser.
 
@@ -268,6 +285,10 @@ The latitude and longitude of every object are always true; only the height is s
 | Debris, Satellites and Sky off by default | Keeps the first view fast and uncluttered, especially on phones | Users have to discover the toolbar buttons |
 | "Brightest" as the default satellite group (155 objects) | Starlink makes up most of the 15,800 active satellites; "All active" is mostly Starlink and the heaviest to draw | You have to pick other groups yourself |
 | Operator names from a small lookup table | The catalogue gives only the country (e.g. US), not the company (SpaceX) | Covers the big constellations; other objects show only their country |
+| Satellite purpose from name rules, not the UCS Satellite Database | UCS is a spreadsheet download, not an API, its updates are paused (last release May 2023), and no clear reuse licence was found | Purpose shows only for well-known names (Starlink, GPS, NOAA, ...) |
+| One app clock instead of reading the real time everywhere | Lets time run at 60x, 600x or 3600x with the Sun, Sky, satellites, ISS and time zones all in step | While not live, the ISS comes from its orbit prediction (TLE), not live readings |
+| The view turns once per sidereal day instead of a fast showcase spin | Matches the real Earth; speeding up time makes the turn visible | At real speed the globe looks still; `P` pauses the turn |
+| Thinned time zone borders (points at least 0.05 degrees apart) | The full Natural Earth file is 3.5 MB; detail below about 5 km is invisible on the globe | Borders are slightly less exact up close |
 | Pushing straight to `main` without pull requests | A 2pm deadline | No review step before changes went live on Vercel |
 | Our own ISS icon as the favicon instead of the NASA logo | NASA restricts its logo to official use, and the site is public | None |
 
@@ -293,7 +314,7 @@ This was a training project for an agentic coding course. Claude Code wrote the 
 
 **Colours:** orange boxes are project steps done once, light blue boxes are AI-Sprint steps repeated every sprint, and the dark box is the outcome.
 
-> **Note:** this project does not have step 9 (CI) yet, so the diagram draws it dashed. It is easy to add later as spec F020: a short GitHub Actions workflow that runs `./scripts/test.sh` on every push and pull request, so a failing test (red arrow) goes back to Build and only a passing one (dark green arrow) reaches production.
+> **Note:** this project does not have step 9 (CI) yet, so the diagram draws it dashed. It is easy to add later as a new spec: a short GitHub Actions workflow that runs `./scripts/test.sh` on every push and pull request, so a failing test (red arrow) goes back to Build and only a passing one (dark green arrow) reaches production.
 
 How it maps:
 - **Scrum** ([what is a Sprint](https://www.scrum.org/resources/what-is-a-sprint-in-scrum)): the specs are the **product backlog**. Each **AI-Sprint** picks some of them in **sprint planning**, builds them, and ends with a **sprint review** and a **sprint retro**. Review feedback becomes new specs; the retro improves how Claude works (CLAUDE.md, skills, rules).
@@ -333,7 +354,7 @@ The course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md), original in `inp
 
 ### 3. Write a spec for every feature with `/create-feature`
 
-`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F019 came from ideas along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile).
+`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F029 came from ideas along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail).
 
 ### 4. Design the look with Claude Design
 
@@ -356,7 +377,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: about 160 web tests and 33 API tests now. Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 242 web tests and 45 API tests now (29 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.

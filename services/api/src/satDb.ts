@@ -13,6 +13,8 @@ export interface StoredObject extends TleRecord {
   apogeeKm: number | null;
   perigeeKm: number | null;
   inclinationDeg: number | null;
+  rcsM2: number | null;
+  periodMin: number | null;
 }
 
 export type SatDb = ReturnType<typeof openSatDb>;
@@ -26,9 +28,18 @@ export function openSatDb(path: string) {
       line1 TEXT NOT NULL, line2 TEXT NOT NULL, PRIMARY KEY (group_name, norad_id));
     CREATE TABLE IF NOT EXISTS satcat (
       norad_id INTEGER PRIMARY KEY, object_id TEXT, type TEXT, owner TEXT, launch_date TEXT,
-      ops_status TEXT, apogee REAL, perigee REAL, inclination REAL);
+      ops_status TEXT, apogee REAL, perigee REAL, inclination REAL, rcs REAL, period REAL);
     CREATE TABLE IF NOT EXISTS fetch_log (source TEXT PRIMARY KEY, fetched_at INTEGER NOT NULL);
   `);
+
+  // Databases from before a SATCAT column was added (F020 rcs, F026 period) get it, and SATCAT
+  // is downloaded again on the next request to fill it.
+  const satcatCols = (db.prepare('PRAGMA table_info(satcat)').all() as { name: string }[]).map((c) => c.name);
+  for (const col of ['rcs', 'period']) {
+    if (satcatCols.includes(col)) continue;
+    db.exec(`ALTER TABLE satcat ADD COLUMN ${col} REAL`);
+    db.prepare("DELETE FROM fetch_log WHERE source = 'satcat'").run();
+  }
 
   const transaction = (fn: () => void) => {
     db.exec('BEGIN');
@@ -56,13 +67,13 @@ export function openSatDb(path: string) {
 
     saveSatcat(entries: Iterable<SatcatEntry>, at: number) {
       const ins = db.prepare(
-        `INSERT OR REPLACE INTO satcat (norad_id, object_id, type, owner, launch_date, ops_status, apogee, perigee, inclination)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO satcat (norad_id, object_id, type, owner, launch_date, ops_status, apogee, perigee, inclination, rcs, period)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       );
       transaction(() => {
         db.exec('DELETE FROM satcat');
         for (const s of entries) {
-          ins.run(s.noradId, s.objectId, s.type, s.owner, s.launchDate, s.opsStatus, s.apogeeKm, s.perigeeKm, s.inclinationDeg);
+          ins.run(s.noradId, s.objectId, s.type, s.owner, s.launchDate, s.opsStatus, s.apogeeKm, s.perigeeKm, s.inclinationDeg, s.rcsM2, s.periodMin);
         }
         logFetch.run('satcat', at);
       });
@@ -81,7 +92,7 @@ export function openSatDb(path: string) {
       const rows = db
         .prepare(
           `SELECT g.norad_id, MIN(g.name) AS name, MIN(g.line1) AS line1, MIN(g.line2) AS line2,
-                  s.object_id, s.type, s.owner, s.launch_date, s.ops_status, s.apogee, s.perigee, s.inclination
+                  s.object_id, s.type, s.owner, s.launch_date, s.ops_status, s.apogee, s.perigee, s.inclination, s.rcs, s.period
            FROM gp g LEFT JOIN satcat s ON s.norad_id = g.norad_id
            WHERE g.group_name IN (${marks})
            GROUP BY g.norad_id ORDER BY g.norad_id`,
@@ -100,6 +111,8 @@ export function openSatDb(path: string) {
         apogeeKm: (r.apogee as number) ?? null,
         perigeeKm: (r.perigee as number) ?? null,
         inclinationDeg: (r.inclination as number) ?? null,
+        rcsM2: (r.rcs as number) ?? null,
+        periodMin: (r.period as number) ?? null,
       }));
     },
   };

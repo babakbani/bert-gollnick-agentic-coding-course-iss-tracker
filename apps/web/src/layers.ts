@@ -1,16 +1,19 @@
-export type LayerKey = 'iss' | 'astronauts' | 'orbits' | 'dayNight' | 'spacewalk' | 'debris' | 'satellites' | 'sky';
+export type LayerKey = 'iss' | 'astronauts' | 'orbits' | 'dayNight' | 'spacewalk' | 'debris' | 'satellites' | 'sky' | 'altitude' | 'timeZones';
 export type Layers = Record<LayerKey, boolean>;
 
-export const LAYER_KEYS: LayerKey[] = ['iss', 'astronauts', 'orbits', 'dayNight', 'spacewalk', 'debris', 'satellites', 'sky'];
+/** Toolbar order (F024): the ISS and its spacewalker first, the crew list last. */
+export const LAYER_KEYS: LayerKey[] = ['iss', 'spacewalk', 'orbits', 'dayNight', 'timeZones', 'debris', 'satellites', 'sky', 'altitude', 'astronauts'];
 export const LAYER_LABELS: Record<LayerKey, string> = {
   iss: 'ISS',
   astronauts: 'Astronauts',
   orbits: 'Orbit',
   dayNight: 'Day/night',
-  spacewalk: 'Spacewalk',
+  spacewalk: 'Spacewalker',
   debris: 'Debris',
   satellites: 'Satellites',
   sky: 'Sky',
+  altitude: 'Altitude',
+  timeZones: 'Time zones',
 };
 export const DEFAULT_LAYERS: Readonly<Layers> = Object.freeze({
   iss: true,
@@ -21,6 +24,8 @@ export const DEFAULT_LAYERS: Readonly<Layers> = Object.freeze({
   debris: false, // heavier layers start off (F015, F016)
   satellites: false,
   sky: false,
+  altitude: false, // altitude rings (F021)
+  timeZones: false, // time zone borders (F027)
 });
 
 const STORAGE_KEY = 'iss-tracker.layers';

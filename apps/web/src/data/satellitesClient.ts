@@ -13,6 +13,8 @@ export interface SpaceObject {
   apogeeKm: number | null;
   perigeeKm: number | null;
   inclinationDeg: number | null;
+  rcsM2?: number | null; // radar cross section in m² (F020)
+  periodMin?: number | null; // minutes per orbit (F026)
 }
 
 export interface SatellitesResponse {

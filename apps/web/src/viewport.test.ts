@@ -16,7 +16,7 @@ const memoryStorage = () => {
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 };
 
-const allOn: Layers = { iss: true, astronauts: true, orbits: true, dayNight: true, spacewalk: true, debris: true, satellites: true, sky: true };
+const allOn: Layers = { iss: true, astronauts: true, orbits: true, dayNight: true, spacewalk: true, debris: true, satellites: true, sky: true, altitude: true, timeZones: true };
 
 describe('isCompact', () => {
   it.each([
@@ -51,7 +51,7 @@ describe('heavy layers in compact mode', () => {
   });
   it('turns the heavy layers off in compact mode without changing the input', () => {
     expect(effectiveLayers(allOn, true, new Set())).toEqual({
-      iss: true, astronauts: true, orbits: true, dayNight: true, spacewalk: true, debris: false, satellites: false, sky: false,
+      iss: true, astronauts: true, orbits: true, dayNight: true, spacewalk: true, debris: false, satellites: false, sky: false, altitude: true, timeZones: true,
     });
     expect(allOn.debris).toBe(true);
   });

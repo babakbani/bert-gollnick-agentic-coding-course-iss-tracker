@@ -27,6 +27,11 @@ export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) 
       buttons[after].after(select);
       return select;
     },
+    /** Show that a layer is still loading (F027). */
+    setBusy(key: LayerKey, on: boolean) {
+      if (on) buttons[key].setAttribute('aria-busy', 'true');
+      else buttons[key].removeAttribute('aria-busy');
+    },
     /** Mark a layer's button as failed (message as tooltip), or clear it with null. */
     setError(key: LayerKey, message: string | null) {
       const b = buttons[key];

@@ -1,8 +1,17 @@
 # Run the app:  docker compose up --build   (or ./scripts/up.sh)
 # Then open http://localhost:8081  (API through the nginx proxy: http://localhost:8081/api/health)
+# Readable names in Docker Desktop and `docker ps` (F023). Docker names allow no spaces or "&",
+# so the friendly titles are labels. Service names stay api/web (nginx proxies to http://api:8000).
+name: iss-tracker
+
 services:
   api:
     build: services/api
+    image: iss-tracker-api
+    container_name: iss-tracker-backend-api
+    labels:
+      org.opencontainers.image.title: "Back-end & API"
+      org.opencontainers.image.description: "Express API: caches ISS, crew, satellite and debris data"
     # Secrets are passed at runtime from .env (git-ignored), never baked into the image.
     env_file:
       - path: .env
@@ -21,6 +30,11 @@ services:
 
   web:
     build: apps/web
+    image: iss-tracker-web
+    container_name: iss-tracker-web-frontend
+    labels:
+      org.opencontainers.image.title: "Web Front-end"
+      org.opencontainers.image.description: "nginx serving the three.js app and proxying /api"
     ports:
       # Host port: set WEB_PORT in .env to change it (default 8081).
       - "${WEB_PORT:-8081}:80"
@@ -30,3 +44,4 @@ services:
 
 volumes:
   sat-data:
+    name: iss-tracker-sat-data

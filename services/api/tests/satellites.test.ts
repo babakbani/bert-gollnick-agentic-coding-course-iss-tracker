@@ -1,4 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { parseSatcatCsv, parseTleGroup, SATCAT_URL, SATELLITE_GROUPS, gpUrl } from '../src/satellites.ts';
 import { openSatDb } from '../src/satDb.ts';
 import { fakeClock, fakeFetch, fixture, startApp, type FakeReply } from './helpers.ts';
@@ -28,8 +32,20 @@ describe('parseSatcatCsv', () => {
     const s = parseSatcatCsv(SATCAT).get(44714)!;
     expect(s).toEqual({
       noradId: 44714, objectId: '2019-074B', type: 'PAY', owner: 'US', launchDate: '2019-11-11',
-      opsStatus: 'P', apogeeKm: 356, perigeeKm: 350, inclinationDeg: 53.14,
+      opsStatus: 'P', apogeeKm: 356, perigeeKm: 350, inclinationDeg: 53.14, rcsM2: null, periodMin: 91.6,
     });
+  });
+
+  it('reads the radar cross section (RCS) in m² (F020)', () => {
+    const cat = parseSatcatCsv(SATCAT);
+    expect(cat.get(24946)!.rcsM2).toBe(2.519);
+    expect(cat.get(25544)!.rcsM2).toBe(399.0524);
+    expect(cat.get(44714)!.rcsM2).toBeNull();
+  });
+
+  it('gives a null RCS when the value is not a number (F020)', () => {
+    const csv = SATCAT.split('\n')[0] + '\nODD,2001-001A,99999,DEB,,PRC,2001-01-01,X,,90,50,500,400,N/A,,EA,ORB\n';
+    expect(parseSatcatCsv(csv).get(99999)!.rcsM2).toBeNull();
   });
 
   it('handles quoted fields that contain commas', () => {
@@ -71,7 +87,7 @@ describe('GET /api/satellites', () => {
     expect(body.count).toBe(3);
     expect(body.stale).toBe(false);
     const piece = body.objects.find((o: { noradId: number }) => o.noradId === 24946);
-    expect(piece).toMatchObject({ name: 'IRIDIUM 33', type: 'PAY', owner: 'US', apogeeKm: 781 });
+    expect(piece).toMatchObject({ name: 'IRIDIUM 33', type: 'PAY', owner: 'US', apogeeKm: 781, rcsM2: 2.519 });
     const urls = fetchFn.mock.calls.map((c) => String(c[0]));
     expect(urls.filter((u) => u === SATCAT_URL)).toHaveLength(1);
     expect(urls.filter((u) => u.includes('GROUP='))).toHaveLength(4);
@@ -139,5 +155,62 @@ describe('GET /api/satellites', () => {
     const body = await (await app.get('/api/satellites?group=brightest')).json();
     expect(body.count).toBe(3);
     expect(body.objects[0].type).toBeNull();
+  });
+});
+
+describe('satcat RCS storage (F020)', () => {
+  it('stores RCS and returns it with the group objects', () => {
+    const db = openSatDb(':memory:');
+    db.saveGroup('iridium-33-debris', parseTleGroup(DEBRIS_TLE), 0);
+    db.saveSatcat(parseSatcatCsv(SATCAT).values(), 0);
+    const objs = db.loadGroups(['iridium-33-debris']);
+    expect(objs.find((o) => o.noradId === 33773)!.rcsM2).toBe(0.4937);
+  });
+
+  it('adds the rcs column to an older database and forces a SATCAT download', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'satdb-')), 'old.db');
+    const old = new DatabaseSync(path);
+    old.exec(`
+      CREATE TABLE gp (group_name TEXT NOT NULL, norad_id INTEGER NOT NULL, name TEXT NOT NULL,
+        line1 TEXT NOT NULL, line2 TEXT NOT NULL, PRIMARY KEY (group_name, norad_id));
+      CREATE TABLE satcat (norad_id INTEGER PRIMARY KEY, object_id TEXT, type TEXT, owner TEXT, launch_date TEXT,
+        ops_status TEXT, apogee REAL, perigee REAL, inclination REAL);
+      CREATE TABLE fetch_log (source TEXT PRIMARY KEY, fetched_at INTEGER NOT NULL);
+      INSERT INTO fetch_log VALUES ('satcat', 123), ('gp:iridium-33-debris', 123);
+    `);
+    old.close();
+    const db = openSatDb(path);
+    expect(db.lastFetched('satcat')).toBeUndefined();
+    expect(db.lastFetched('gp:iridium-33-debris')).toBe(123);
+    db.saveSatcat(parseSatcatCsv(SATCAT).values(), 1);
+    db.saveGroup('iridium-33-debris', parseTleGroup(DEBRIS_TLE), 1);
+    expect(db.loadGroups(['iridium-33-debris']).find((o) => o.noradId === 33775)!.rcsM2).toBe(0.148);
+  });
+});
+
+describe('satcat orbital period (F026)', () => {
+  it('reads PERIOD in minutes', () => {
+    const cat = parseSatcatCsv(SATCAT);
+    expect(cat.get(25544)!.periodMin).toBe(92.92);
+    expect(cat.get(24946)!.periodMin).toBe(100.33);
+    const csv = SATCAT.split('\n')[0] + '\nODD,2001-001A,99999,DEB,,PRC,2001-01-01,X,,,50,500,400,,,EA,ORB\n';
+    expect(parseSatcatCsv(csv).get(99999)!.periodMin).toBeNull();
+  });
+
+  it('adds the period column to an older database and forces a SATCAT download', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'satdb-')), 'old.db');
+    const old = new DatabaseSync(path);
+    old.exec(`
+      CREATE TABLE satcat (norad_id INTEGER PRIMARY KEY, object_id TEXT, type TEXT, owner TEXT, launch_date TEXT,
+        ops_status TEXT, apogee REAL, perigee REAL, inclination REAL, rcs REAL);
+      CREATE TABLE fetch_log (source TEXT PRIMARY KEY, fetched_at INTEGER NOT NULL);
+      INSERT INTO fetch_log VALUES ('satcat', 123);
+    `);
+    old.close();
+    const db = openSatDb(path);
+    expect(db.lastFetched('satcat')).toBeUndefined();
+    db.saveSatcat(parseSatcatCsv(SATCAT).values(), 1);
+    db.saveGroup('iridium-33-debris', parseTleGroup(DEBRIS_TLE), 1);
+    expect(db.loadGroups(['iridium-33-debris']).find((o) => o.noradId === 24946)!.periodMin).toBe(100.33);
   });
 });
