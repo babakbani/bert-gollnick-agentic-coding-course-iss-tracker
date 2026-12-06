@@ -43,7 +43,7 @@ import { dotSizeFor } from './scene/debrisSize';
 import { createAltitudeRings } from './scene/altitudeRings';
 import { createTimeZones } from './scene/timeZones';
 import { angleBetween, resetDuration, tweenFrame, type Vec3, type View } from './cameraTween';
-import { CHASE_DEFAULTS, chasePose, FOLLOW_TILT_DEG, followDirection, travelDirection } from './orbit/chaseCamera';
+import { CHASE_DEFAULTS, chasePose, FOLLOW_TILT_DEG, followDirection, LOCK_PITCH_DEG, travelDirection } from './orbit/chaseCamera';
 import { ringsFor } from './orbit/altitudeRings';
 import { altitudeFromDisplayRadius } from './orbit/displayRadius';
 import { CARD_ICONS, orbitalSpeedKmh, rcsBand } from './identify';
@@ -407,7 +407,11 @@ function travelDir(): Vec3 | null {
 function rideAlong() {
   const dir = travelDir();
   const pose = dir
-    ? chasePose(marker.position.toArray() as Vec3, dir, { back: CHASE_DEFAULTS.back * chaseZoom, rise: CHASE_DEFAULTS.rise * chaseZoom })
+    ? chasePose(marker.position.toArray() as Vec3, dir, {
+        back: CHASE_DEFAULTS.back * chaseZoom,
+        rise: CHASE_DEFAULTS.rise * chaseZoom,
+        pitchDeg: LOCK_PITCH_DEG, // F035: look 30 degrees down at the Earth
+      })
     : null;
   if (pose) lastPose = pose; // keep the previous pose when there is no motion yet
   if (!lastPose) return;

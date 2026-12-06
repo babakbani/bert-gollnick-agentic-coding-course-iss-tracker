@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chasePose, followDirection, FOLLOW_TILT_DEG, travelDirection } from './chaseCamera';
+import { chasePose, followDirection, FOLLOW_TILT_DEG, LOCK_PITCH_DEG, travelDirection } from './chaseCamera';
 
 const close = (a: readonly number[], b: number[], eps = 1e-4) => b.forEach((v, i) => expect(Math.abs(a[i]! - v)).toBeLessThan(eps));
 
@@ -22,6 +22,42 @@ describe('chasePose (F025)', () => {
   it('returns null without a usable direction', () => {
     expect(chasePose([1.33, 0, 0], [0, 0, 0])).toBeNull();
     expect(chasePose([1.33, 0, 0], [1, 0, 0])).toBeNull();
+  });
+});
+
+describe('chasePose with pitchDeg (F035)', () => {
+  const close6 = (a: readonly number[], b: number[]) => close(a, b, 1e-6);
+  it('looks 30 degrees below the horizontal from the same position', () => {
+    const pose = chasePose([1.33, 0, 0], [0, 0, -1], { pitchDeg: 30 })!;
+    close6(pose.position, [1.48, 0, 0.35]);
+    close6(pose.lookAt, [0.98, 0, -0.5160254]);
+    close6(pose.up, [1, 0, 0]);
+  });
+  it('has a unit view direction pointing 30 degrees down', () => {
+    const pose = chasePose([1.33, 0, 0], [0, 0, -1], { pitchDeg: 30 })!;
+    const d = pose.lookAt.map((v, i) => v - pose.position[i]!);
+    const l = Math.hypot(d[0]!, d[1]!, d[2]!);
+    close6(d.map((v) => v / l), [-0.5, 0, -0.8660254]);
+  });
+  it('keeps the same angle when zoomed out', () => {
+    const pose = chasePose([1.33, 0, 0], [0, 0, -1], { back: 0.7, rise: 0.3, pitchDeg: 30 })!;
+    close6(pose.position, [1.63, 0, 0.7]);
+    close6(pose.lookAt, [1.13, 0, -0.1660254]);
+  });
+  it('looks level and straight ahead with pitchDeg 0', () => {
+    close6(chasePose([1.33, 0, 0], [0, 0, -1], { pitchDeg: 0 })!.lookAt, [1.48, 0, -0.65]);
+  });
+  it('ignores the vertical part of the direction of travel', () => {
+    const a = chasePose([1.33, 0, 0], [0.2, 0, -1], { pitchDeg: 30 })!;
+    const b = chasePose([1.33, 0, 0], [0, 0, -1], { pitchDeg: 30 })!;
+    close6(a.position, b.position as number[]);
+    close6(a.lookAt, b.lookAt as number[]);
+  });
+  it('still returns null without a usable direction', () => {
+    expect(chasePose([1.33, 0, 0], [0, 0, 0], { pitchDeg: 30 })).toBeNull();
+  });
+  it('LOCK_PITCH_DEG is 30', () => {
+    expect(LOCK_PITCH_DEG).toBe(30);
   });
 });
 

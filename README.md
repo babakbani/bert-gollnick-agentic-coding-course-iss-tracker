@@ -92,6 +92,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F032 | Readable hover card | The hover card has a dark background at 70% opacity and white text, readable over clouds and ice | Text contrast checked over a pure white background (6.7:1) |
 | F033 | Tilted follow view | In follow mode (`F`) the camera looks from 30 degrees beside the orbit, so the trail curves around the Earth | Tilt direction from the orbit normal, hand-checked on the equator |
 | F034 | Toolbar row fix | When the window is too narrow, the layer toolbar moves to its own row under the title instead of covering the simulated time | Pure fit check with hand-worked widths; phone layout unchanged |
+| F035 | Lock view looks down | In the lock view (`L`) the camera aims 30 degrees below the horizon, so more of the Earth passes beneath the ISS | Pitched look-at point, hand-checked on the equator |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -400,7 +401,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 278 web tests and 45 API tests now (34 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 285 web tests and 45 API tests now (35 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.

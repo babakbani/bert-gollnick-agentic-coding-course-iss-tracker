@@ -6,15 +6,18 @@ export interface ChaseOptions {
   back?: number; // distance behind the ISS along its track (Earth radius = 1)
   rise?: number; // height above the ISS along the local vertical
   lead?: number; // how far ahead of the ISS the camera looks
+  pitchDeg?: number; // when set, look this many degrees below the local horizontal instead (F035)
 }
 export const CHASE_DEFAULTS = { back: 0.35, rise: 0.15, lead: 0.5 } as const;
+/** Lock view looks this far below the local horizontal, so more of the Earth fills the screen (F035). */
+export const LOCK_PITCH_DEG = 30;
 
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
 const EPS = 1e-9;
 
 /** Camera position, look-at point and up vector, or null when the direction of travel is unusable. */
 export function chasePose(p: Vec3, v: Vec3, opts: ChaseOptions = {}): { position: Vec3; lookAt: Vec3; up: Vec3 } | null {
-  const { back, rise, lead } = { ...CHASE_DEFAULTS, ...opts };
+  const { back, rise, lead, pitchDeg } = { ...CHASE_DEFAULTS, ...opts };
   const pl = len(p);
   if (pl < EPS) return null;
   const up: Vec3 = [p[0] / pl, p[1] / pl, p[2] / pl];
@@ -24,7 +27,12 @@ export function chasePose(p: Vec3, v: Vec3, opts: ChaseOptions = {}): { position
   if (fl < EPS) return null;
   const ahead: Vec3 = [flat[0] / fl, flat[1] / fl, flat[2] / fl];
   const at = (a: number, b: number): Vec3 => [0, 1, 2].map((i) => p[i]! + ahead[i]! * a + up[i]! * b) as Vec3;
-  return { position: at(-back, rise), lookAt: at(lead, 0), up };
+  const position = at(-back, rise);
+  if (pitchDeg === undefined) return { position, lookAt: at(lead, 0), up };
+  // F035: 1 unit along a ray tilted pitchDeg below the horizontal (camera.lookAt only needs the direction).
+  const t = (pitchDeg * Math.PI) / 180;
+  const lookAt = [0, 1, 2].map((i) => position[i]! + ahead[i]! * Math.cos(t) - up[i]! * Math.sin(t)) as Vec3;
+  return { position, lookAt, up };
 }
 
 /** Unit direction from one position to a later one, or null when they are the same. */
