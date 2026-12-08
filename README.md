@@ -146,20 +146,16 @@ Debris, Satellites, Sky, Altitude and Time zones start off; turn them on in the 
 <a href="docs/images/screenshots/iss-tracker-new-iss-icon.jpg"><img src="docs/images/screenshots/iss-tracker-new-iss-icon.jpg" alt="Lock view (L) with the new ISS icon: rows of narrow dark and orange solar panels, the tethered astronaut, and the Earth passing beneath" width="49%"></a>
 </p>
 
-**Other views.** These were taken earlier and still show the first ISS icon and blue satellites, like the animation at the top:
+**Hover card, camera views and phone:**
 
 <p>
-<a href="docs/images/screenshots/iss-tracker-hover-card.jpg"><img src="docs/images/screenshots/iss-tracker-hover-card.jpg" alt="Hover card for the satellite ONEWEB-0254: a pixel-art satellite picture, operator OneWeb (Eutelsat), United Kingdom, purpose Communications (internet), active since 1 Jul 2021, altitude, speed, orbit period and inclination, on a dark readable background" width="49%"></a>
-<a href="docs/images/screenshots/iss-tracker-time-speedup.jpg"><img src="docs/images/screenshots/iss-tracker-time-speedup.jpg" alt="Time running at 60x: Asia and Australia under the ISS, local times in each time zone, the speed buttons 1x, 60x, 600x, 3600x and Live at the bottom right, and Simulated time in the info strip" width="49%"></a>
-<a href="docs/images/screenshots/iss-tracker-lock-view.jpg"><img src="docs/images/screenshots/iss-tracker-lock-view.jpg" alt="Lock view (L): the camera rides behind and above the ISS, which stays still in the middle while the Earth's curved horizon and the satellite shell pass beneath it" width="49%"></a>
-<a href="docs/images/screenshots/iss-tracker-follow-view.jpg"><img src="docs/images/screenshots/iss-tracker-follow-view.jpg" alt="Follow view (F), tilted 30 degrees: the ISS over the South Pacific at night, its orange trail curving around the Earth, with time zone borders and the satellite shell" width="49%"></a>
-<a href="docs/images/screenshots/iss-tracker-orbit-over-asia.jpg"><img src="docs/images/screenshots/iss-tracker-orbit-over-asia.jpg" alt="Orbit over Asia at 60x: the ISS over the western Pacific at dusk, its orange trail curving under the Earth, with time zone borders, the night side and the satellite shell" width="49%"></a>
-</p>
-<p>
-<a href="docs/images/screenshots/iss-tracker-phone.jpg"><img src="docs/images/screenshots/iss-tracker-phone.jpg" alt="Phone layout: South America and Antarctica under the ISS with time zones, the speed buttons above a two-row info panel, and a note that heavy layers start off on small screens" width="24%"></a>
+<a href="docs/images/screenshots/iss-tracker-debris-card.jpg"><img src="docs/images/screenshots/iss-tracker-debris-card.jpg" alt="Hover card for a piece of Fengyun 1C debris: a pixel-art broken solar panel, China, launched 10 May 1999, altitude 773 to 880 km, speed 26,700 km/h, orbit details, and its origin in the 2007 anti-satellite test" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-follow-60x.jpg"><img src="docs/images/screenshots/iss-tracker-follow-60x.jpg" alt="Follow view (F) at 60x: the ISS near Antarctica, its orange trail curving around the night side of the Earth with Australia in the middle, and the altitude rings" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-lock-60x.jpg"><img src="docs/images/screenshots/iss-tracker-lock-60x.jpg" alt="Lock view (L) at 60x: riding along behind the ISS over the Arabian Sea, with its trail leading back over Arabia and the Red Sea" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-phone-60x.jpg"><img src="docs/images/screenshots/iss-tracker-phone-60x.jpg" alt="Phone layout: the ISS over Europe, the speed buttons, and a two-row info panel along the bottom" width="24%"></a>
 </p>
 
-Some were taken in the old follow mode, which looked straight down on the ISS, so its orbit was seen edge-on as a straight line. Since F033 the follow view is tilted 30 degrees and the orbit curves.
+The animation at the top is older: it still shows the first ISS icon and blue satellites.
 
 ## Controls
 
