@@ -2,7 +2,7 @@
 
 ![ISS Tracker in motion: the International Space Station circling a 3D Earth among thousands of satellite and debris dots, with time zone borders, altitude rings, the layer toolbar along the top and live position, altitude and speed along the bottom](docs/images/screenshots/iss-tracker-demo.gif)
 
-A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, show real time zones, and speed time up to watch a whole day pass in 24 seconds. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
+A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, tell satellite groups and debris clouds apart by colour, show real time zones, and speed time up to watch a whole day pass in 24 seconds. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
 
 Built during Bert Gollnick's Agentic Coding course with Claude Code, spec-first and test-driven: see [How we built this with Claude](#how-we-built-this-with-claude).
 
@@ -29,7 +29,7 @@ Open **http://localhost:8081**. To stop it:
 - **Logs:** `docker compose logs -f api` shows any upstream failures.
 - **Names in Docker Desktop:** the group is `iss-tracker`, with the containers `iss-tracker-web-frontend` (Web Front-end) and `iss-tracker-backend-api` (Back-end & API), and the volume `iss-tracker-sat-data`. Only one copy of the app can run at a time.
 - **Upgrading from before these names:** run `./scripts/down.sh` on the old version first, so the old containers do not linger. The old cache volume can then be removed with `docker volume rm bert-gollnick-agentic-coding-course-iss-tracker_sat-data`; the new one fills itself on first use.
-- **Vercel:** the deployed frontend shows the globe, day/night, the Sky and Time zones layers, the Earth's turn and time speed controls, and the hover-card pictures, because none of these need the API. Live ISS data, orbits, the crew list, debris and satellites need the API, which currently runs only in Docker.
+- **Vercel:** the deployed frontend shows the globe (with or without its Earth skin), day/night, the Sky and Time zones layers, the Earth's turn and time speed controls, and the hover-card pictures, because none of these need the API. Live ISS data, orbits, the crew list, debris and satellites need the API, which currently runs only in Docker.
 
 ### Developing without Docker (optional)
 
@@ -54,7 +54,32 @@ To run the typecheck and all tests, with or without Docker:
 
 ## Features
 
-Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was built test-first.
+**Highlights**
+
+- **Live ISS:** its real position, altitude and speed, with a trail behind it and the predicted next orbit ahead. Follow it with `F` or ride along with `L`.
+- **Satellites and debris:** up to about 15,800 active satellites and about 2,700 debris pieces, at their true relative heights. Debris rains in from space and bounces into place when you turn it on.
+- **Colours that mean something:** every satellite group and debris cloud has its own colour, on the globe and in its menu (see below).
+- **Hover cards:** point at a dot for its name, owner, purpose, status, altitude and speed, as far as they are known, with a small pixel-art picture.
+- **Time controls:** run time at 60x, 600x or 3600x. The Sun, sky, satellites, ISS and time zones all stay in step.
+- **Earth skin:** turn the Earth picture off to see the blue wireframe globe the project started with.
+
+**Colour key**
+
+| Layer | Dots | Colour |
+|---|---|---|
+| Debris | Fengyun 1C (2007 anti-satellite test) | Coral |
+| Debris | Cosmos 2251 (2009 collision with Iridium 33) | Pink |
+| Debris | Iridium 33 (2009 collision with Cosmos 2251) | Green |
+| Debris | Cosmos 1408 (2021 anti-satellite test) | Violet |
+| Satellites | Starlink | Soft grey-white |
+| Satellites | OneWeb | Cyan |
+| Satellites | GPS | Yellow |
+| Satellites | All others | Blue |
+
+**All 45 features:** each has a spec in [`ai_docs/features/`](ai_docs/features/) and was built test-first.
+
+<details>
+<summary>Show the full feature table (F001 to F045)</summary>
 
 | | Feature | What you get | Data and tech |
 |---|---|---|---|
@@ -104,10 +129,18 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F044 | New ISS icon | The cartoon ISS has rows of narrow dark and orange solar panels, like the real station | Own SVG drawing, 25% larger on the globe |
 | F045 | Debris drops in | Turning on Debris makes the pieces rain in from space, bounce three times and settle in about 3 seconds; choosing another cloud switches in place | Bounce formula per piece, positions changed in place every frame; skipped with reduced motion |
 
-Debris, Satellites and Sky start off; turn them on in the toolbar.
+</details>
+
+Debris, Satellites, Sky, Altitude and Time zones start off; turn them on in the toolbar. Your choices are remembered, except Earth skin, which is always on at the start.
 
 **Screenshots** (click to enlarge):
 
+<p>
+<a href="docs/images/screenshots/iss-tracker-debris-colours.jpg"><img src="docs/images/screenshots/iss-tracker-debris-colours.jpg" alt="All debris around the Earth, with the debris menu open: Fengyun 1C in coral, Cosmos 2251 in pink, Iridium 33 in green and Cosmos 1408 in violet" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-satellite-colours.jpg"><img src="docs/images/screenshots/iss-tracker-satellite-colours.jpg" alt="All active satellites around the Earth, with the satellite menu open: a dense grey-white Starlink shell, cyan OneWeb, yellow GPS and blue for all others" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-new-iss-icon.jpg"><img src="docs/images/screenshots/iss-tracker-new-iss-icon.jpg" alt="Lock view (L) with the new ISS icon: rows of narrow dark and orange solar panels, the tethered astronaut, and the Earth passing beneath" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-wireframe.jpg"><img src="docs/images/screenshots/iss-tracker-wireframe.jpg" alt="Earth skin turned off: a blue wireframe globe with the ISS and its predicted orbit" width="49%"></a>
+</p>
 <p>
 <a href="docs/images/screenshots/iss-tracker-main.jpg"><img src="docs/images/screenshots/iss-tracker-main.jpg" alt="Main view: North America under the ISS, surrounded by satellites and debris, with time zone borders and local times, altitude rings at 800 km and the ISS height, and the info strip along the bottom" width="49%"></a>
 <a href="docs/images/screenshots/iss-tracker-hover-card.jpg"><img src="docs/images/screenshots/iss-tracker-hover-card.jpg" alt="Hover card for the satellite ONEWEB-0254: a pixel-art satellite picture, operator OneWeb (Eutelsat), United Kingdom, purpose Communications (internet), active since 1 Jul 2021, altitude, speed, orbit period and inclination, on a dark readable background" width="49%"></a>
@@ -122,7 +155,7 @@ Debris, Satellites and Sky start off; turn them on in the toolbar.
 <a href="docs/images/screenshots/iss-tracker-phone.jpg"><img src="docs/images/screenshots/iss-tracker-phone.jpg" alt="Phone layout: South America and Antarctica under the ISS with time zones, the speed buttons above a two-row info panel, and a note that heavy layers start off on small screens" width="24%"></a>
 </p>
 
-Some screenshots were taken in the old follow mode, which looked straight down on the ISS, so its orbit was seen edge-on as a straight line. Since F033 the follow view is tilted 30 degrees and the orbit curves.
+The animation at the top and the older screenshots still show the first ISS icon and blue satellites; the first four screenshots show the current look. Some were taken in the old follow mode, which looked straight down on the ISS, so its orbit was seen edge-on as a straight line. Since F033 the follow view is tilted 30 degrees and the orbit curves.
 
 ## Controls
 
@@ -131,11 +164,13 @@ Some screenshots were taken in the old follow mode, which looked straight down o
 | Drag / scroll | Orbit / zoom |
 | Arrow keys or WASD | Orbit |
 | `+` / `-` | Zoom |
-| `F` | Follow the ISS |
+| `F` | Follow the ISS; the camera glides there from any view |
 | `L` | Lock onto the ISS (ride along); drag, `L`, `F` or `R` to leave |
 | `P` or the pause button | Pause or resume the Earth's turn |
 | `1x` `60x` `600x` `3600x`, `Live` (bottom right) | Speed up time; `Live` returns to real time |
 | `R` | Reset the view |
+| Toolbar buttons | Show or hide a layer |
+| Colour menu next to Debris or Satellites | Choose a debris cloud or satellite group (shown while the layer is on; also works with Enter, arrow keys and `Esc`) |
 | Hover a dot (tap on touch screens) | Identify a satellite or debris piece; `Esc` hides the card |
 
 ## Tools used
@@ -149,7 +184,7 @@ All of them are free and need no API key. Only our API server calls them (see [A
 | [Where the ISS at?](https://wheretheiss.at/w/developer) `/v1/satellites/25544` | Live latitude, longitude, altitude, speed and visibility (daylight or eclipsed), as JSON over HTTPS | F003 to F006: ISS marker, info panel, stale notice. Rate limit 350 requests per 5 minutes; we poll at most every 5 s. |
 | [CelesTrak](https://celestrak.org/) GP data, `CATNR=25544` | The ISS's current orbital elements (TLE text) | F007: orbit trail and predicted orbit; the marker's fallback motion when live data is down |
 | CelesTrak GP groups (`visual`, `gps-ops`, `oneweb`, `starlink`, `active`, four debris groups) | TLEs for up to about 15,800 satellites and about 2,700 debris pieces | F014 to F016: Satellites and Debris layers, refreshed at most every 2 hours as CelesTrak [asks](https://celestrak.org/NORAD/documentation/gp-data-formats.php) |
-| CelesTrak satellite catalogue (`satcat.csv`) | Object type, owner country, launch date, status, apogee, perigee, inclination, period and radar cross section for 71,000 objects | F017, F020, F026: hover card and debris dot size. Downloaded once a day and stored in SQLite. |
+| CelesTrak satellite catalogue (`satcat.csv`) | Object type, owner country, launch date, status, apogee, perigee, inclination, period and radar cross section for 71,000 objects | F017, F020, F026, F036, F039: hover card and debris dot size. Downloaded once a day and stored in SQLite. |
 | [Natural Earth](https://www.naturalearthdata.com/) `ne_10m_time_zones` | Time zone borders and UTC offsets, public domain | F027: Time zones layer. Downloaded once by `scripts/prepare-timezones.py` into `apps/web/public/data/time_zones.json`; the app never calls Natural Earth. |
 | [Open Notify](http://open-notify.org/) `astros.json` | Names of the people in space and their craft, as JSON over HTTP only | F010: people in space panel. It can lag behind real crew changes. |
 | [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) | Reference positions of the Moon and planets, fetched once while writing tests | F018: hard-coded expected values in the Sky tests. The app itself does not call it; it computes positions in the browser from JPL's *Approximate Positions of the Planets* and a low-precision lunar formula. |
@@ -164,6 +199,7 @@ All of them are free and need no API key. Only our API server calls them (see [A
 | **Orca** | One window for the project: terminals, Claude Code sessions, the file tree and parallel workspaces side by side |
 | **WSL (Ubuntu)** on Windows | The Linux environment where the code, Node, git and Claude Code run |
 | **Docker Desktop** | Runs the `web` (nginx) and `api` (Node) containers with `docker compose` |
+| **Headless Chrome** | Claude opened the running app, clicked through it and took screenshots, to check what unit tests cannot see |
 | **Git and GitHub** | Version control and this repository |
 | **Vercel** | Hosts the frontend; deploys automatically on every push to `main` |
 | **Node.js 22, Vite, Vitest, TypeScript** | Runtime, dev server and bundler, test runner, and type checking |
@@ -319,8 +355,11 @@ The latitude and longitude of every object are always true; only the height is s
 |---|---|---|
 | Node/Express instead of the brief's Python/FastAPI | One language (TypeScript) and one test runner (Vitest) everywhere; the existing setup carried over | Departs from the course brief |
 | A server in between instead of the browser calling APIs | No mixed-content or CORS problems (Open Notify is HTTP only), one cache shared by all viewers, and any future keys stay on the server | One more service to run, and Vercel alone cannot host it |
-| Debris, Satellites and Sky off by default | Keeps the first view fast and uncluttered, especially on phones | Users have to discover the toolbar buttons |
+| Debris, Satellites, Sky, Altitude and Time zones off by default | Keeps the first view fast and uncluttered, especially on phones | Users have to discover the toolbar buttons |
 | "Visible by eye" as the default satellite group (155 objects) | Starlink makes up most of the 15,800 active satellites; "All active" is mostly Starlink and the heaviest to draw | You have to pick other groups yourself |
+| Debris clouds filtered in the browser | All four clouds arrive in one download, so switching is instant and makes no new request | Showing one small cloud still downloads all of them |
+| Starlink in soft grey-white | It is most of the dots, so a strong colour would drown out the rest; pure white was too bright | Less eye-catching on its own |
+| Debris bounces in only when the layer is turned on | A good entrance, but tiring if it played on every menu change | No hover cards for debris during those 3 seconds |
 | Operator names from a small lookup table | The catalogue gives only the country (e.g. US), not the company (SpaceX) | Covers the big constellations; other objects show only their country |
 | Satellite purpose from name rules, not the UCS Satellite Database | UCS is a spreadsheet download, not an API, its updates are paused (last release May 2023), and no clear reuse licence was found | Purpose shows only for well-known names (Starlink, GPS, NOAA, ...) |
 | One app clock instead of reading the real time everywhere | Lets time run at 60x, 600x or 3600x with the Sun, Sky, satellites, ISS and time zones all in step | While not live, the ISS comes from its orbit prediction (TLE), not live readings |
@@ -391,7 +430,7 @@ The course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md), original in `inp
 
 ### 3. Write a spec for every feature with `/create-feature`
 
-`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F030 came from ideas along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures).
+`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F045 came from ideas and bugs found along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures, debris and satellite colours, Earth skin, a new ISS icon, debris dropping in). Bug fixes get a spec too, for example F041 (trail moving in spurts) and F043 (gray line in the Pacific).
 
 ### 4. Design the look with Claude Design
 
@@ -418,6 +457,11 @@ We iterated until everything passed: 358 web tests and 45 API tests now (45 feat
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
+
+Tests did not catch everything. These were found by looking at the running app, then fixed through a spec:
+- **Trail in spurts (F041):** the marker moved every frame, but the trail only once a second.
+- **Jumping camera (F042):** pressing `F` moved the view 464 pixels in one frame; now it is at most 11.
+- **Gray line at 180 degrees (F043):** it looked like the date line, but the right edge of the Earth picture was damaged.
 
 ### 6. Ship through feature branches
 
@@ -455,9 +499,9 @@ To have Claude work on pull requests, there are three options:
 ## Credits
 
 - Course: built during the *Agentic Coding: Moderne App-Entwicklung mit KI-Tools* course by **Bert Gollnick** ([Gollnick Data Solutions](https://www.gollnickdata.de/bildungsurlaub-agentic-coding)). Course material: [GollnickDataSolutions/AgenticCoding_Material](https://github.com/GollnickDataSolutions/AgenticCoding_Material). The cookbook in `ai_docs/cookbook.md` is adapted from the course brief.
-- Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain. The last 8 of its 3,840 pixel columns were repaired (F043).
+- Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain. The last 8 of its 3,840 pixel columns were repaired with `scripts/fix-earth-seam.py` (F043).
 - Font: [Inter](https://rsms.me/inter/) 4.1 by Rasmus Andersson and The Inter Project Authors, under the SIL Open Font License 1.1 (`apps/web/public/fonts/OFL.txt`).
-- ISS and astronaut icons, and the pixel-art satellite, rocket stage and rock on the hover card (drawn by `scripts/make-card-icons.py`): made for this project.
+- ISS and astronaut icons, and the pixel-art pictures on the hover card: satellite, dead satellite, rocket stage, wreckage and rock (drawn by `scripts/make-card-icons.py`): made for this project.
 - Time zone borders: [Natural Earth](https://www.naturalearthdata.com/) `ne_10m_time_zones`, public domain (credit is not required). Prepared for the app by `scripts/prepare-timezones.py`.
 
 This project is not affiliated with or endorsed by NASA.
