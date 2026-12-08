@@ -102,6 +102,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F042 | Smooth follow | `F` glides from the current view to the ISS and keeps following it, instead of jumping | Each frame turns part of the remaining way to the moving ISS, around the Earth's axis |
 | F043 | No gray line | The gray line at 180 degrees in the Pacific is gone | The damaged right edge of the Earth picture, repaired with `scripts/fix-earth-seam.py` |
 | F044 | New ISS icon | The cartoon ISS has rows of narrow dark and orange solar panels, like the real station | Own SVG drawing, 25% larger on the globe |
+| F045 | Debris drops in | Turning on Debris makes the pieces rain in from space, bounce three times and settle in about 3 seconds; choosing another cloud switches in place | Bounce formula per piece, positions changed in place every frame; skipped with reduced motion |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -413,7 +414,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 350 web tests and 45 API tests now (44 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 358 web tests and 45 API tests now (45 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.

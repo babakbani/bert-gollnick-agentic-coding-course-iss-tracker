@@ -36,5 +36,11 @@ export function createObjectPoints(color: string, sizePx = 2.5, perPointSize = f
       if (perPointColor && colors) geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
       geometry.setDrawRange(0, count);
     },
+    /** Change the drawn positions in place, without new graphics memory; for every frame (F045). */
+    move(write: (positions: Float32Array) => void) {
+      const position = geometry.getAttribute('position');
+      write(position.array as Float32Array);
+      position.needsUpdate = true;
+    },
   };
 }

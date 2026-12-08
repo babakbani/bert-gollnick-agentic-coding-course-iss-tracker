@@ -603,9 +603,11 @@ const debris = createObjectLayer({
   filter: (objects) => filterDebris(objects, debrisChoice),
   onError: (m) => toolbar.setError('debris', m),
   sizeOf: (o) => dotSizeFor(rcsBand(o.rcsM2)), // bigger dots for bigger radar size (F020)
+  dropIn: () => !reducedMotion(), // rain in from space (F045)
   now: appNow,
   fast: () => clock.rate > 1,
 });
+view.onFrame(debris.step);
 
 const debrisPicker = toolbar.addColourMenu(
   'debris',
@@ -663,7 +665,7 @@ function pick() {
   const rect = view.renderer.domElement.getBoundingClientRect();
   let best: { layer: (typeof objectLayers)[number]; i: number; d: number } | null = null;
   for (const layer of objectLayers) {
-    if (!layer.points.visible) continue;
+    if (!layer.points.visible || layer.dropping()) continue; // no card with a wrong height (F045)
     const { positions, count } = layer.drawn();
     if (screenXY.length < count * 2) screenXY = new Float32Array(count * 2);
     for (let i = 0; i < count; i++) {
