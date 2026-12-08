@@ -97,3 +97,17 @@ describe('toolbar on its own row (F034)', () => {
     expect(styleCss).toMatch(/body\.toolbar-below #notice\s*\{[^}]*top:\s*124px/);
   });
 });
+
+describe('debris cloud colours (F037)', () => {
+  const vars = parseCssVars(styleCss);
+
+  it.each([
+    ['--debris', '#e0705f'],
+    ['--debris-cosmos-2251', '#f08bd0'],
+    ['--debris-iridium-33', '#7ddc8a'],
+    ['--debris-cosmos-1408', '#b79bff'],
+  ])('defines %s as %s, readable on the background', (token, hex) => {
+    expect(vars[token]).toBe(hex);
+    expect(contrastRatio(hex, vars['--bg']!)).toBeGreaterThanOrEqual(3);
+  });
+});

@@ -1,5 +1,5 @@
 import './style.css';
-import { Spherical, Vector3 } from 'three';
+import { Color, Spherical, Vector3 } from 'three';
 import { createScene, DEFAULT_CAMERA_POSITION } from './scene/createScene';
 import { createIssMarker } from './scene/issMarker';
 import { createPaths } from './scene/paths';
@@ -51,6 +51,7 @@ import { backToLive, createClock, formatSimTime, isLive, setRate, simTime, spinA
 import { loadSpinPaused, saveSpinPaused, shouldSpin } from './spin';
 import { inEarthShadow, periodFromTle } from './orbit/simIss';
 import { loadGroup, saveGroup, SATELLITE_GROUPS, type SatelliteGroupId } from './satelliteGroups';
+import { DEBRIS_CLOUDS, DEBRIS_SOURCES, debrisSource, filterDebris, loadDebrisSource, saveDebrisSource, type DebrisSourceId } from './debrisSources';
 
 const POLL_MS = 5000;
 const $ = (id: string) => {
@@ -543,16 +544,38 @@ view.onFrame(() => {
   liveBtn.hidden = clockLive();
 });
 
-// ---- debris layer (F015) ----
+// ---- debris layer (F015) with cloud picker (F037) ----
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+let debrisChoice: DebrisSourceId = loadDebrisSource(localStorage);
+const debrisColor = cssVar('--debris') || 'tomato';
+const unknownCloudColor = new Color(debrisColor);
+const cloudColors = new Map(DEBRIS_CLOUDS.map((c) => [c.id, new Color(cssVar(c.token) || debrisColor)]));
 const debris = createObjectLayer({
   scene,
-  color: cssVar('--debris') || 'tomato',
+  color: debrisColor,
+  colorOf: (o) => {
+    const cloud = debrisSource(o.name);
+    return (cloud && cloudColors.get(cloud)) || unknownCloudColor;
+  },
+  filter: (objects) => filterDebris(objects, debrisChoice),
   onError: (m) => toolbar.setError('debris', m),
   sizeOf: (o) => dotSizeFor(rcsBand(o.rcsM2)), // bigger dots for bigger radar size (F020)
   now: appNow,
   fast: () => clock.rate > 1,
 });
+
+const debrisPicker = toolbar.addColourMenu(
+  'debris',
+  'Debris cloud',
+  DEBRIS_SOURCES.map((s) => ({ id: s.id, label: s.label, tokens: s.token ? [s.token] : DEBRIS_CLOUDS.map((c) => c.token) })),
+  debrisChoice,
+  (id) => {
+    debrisChoice = id as DebrisSourceId;
+    saveDebrisSource(debrisChoice, localStorage);
+    hideCard(); // it may belong to a dot that is about to go
+    debris.refilter();
+  },
+);
 
 // ---- satellites layer with group picker (F016) ----
 let satGroup: SatelliteGroupId = loadGroup(localStorage);
@@ -674,6 +697,7 @@ function applyLayers() {
   spacewalk.group.visible = shown.spacewalk && shown.iss && to !== null;
   paths.group.visible = shown.orbits;
   $('astros').hidden = !shown.astronauts;
+  debrisPicker.setVisible(shown.debris);
   if (shown.debris) void debris.show('debris');
   else debris.hide();
   groupPicker.hidden = !shown.satellites;

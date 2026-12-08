@@ -1,5 +1,27 @@
 import { LAYER_KEYS, LAYER_LABELS, type LayerKey, type Layers } from '../layers';
 
+const MENU_WIDTH = 220; // px, same as .colour-menu in style.css
+const MENU_MARGIN = 12;
+
+export interface ColourOption {
+  id: string;
+  label: string;
+  /** CSS colour tokens shown as dots in front of the label. */
+  tokens: string[];
+}
+
+function swatches(tokens: string[]) {
+  const box = document.createElement('span');
+  box.className = 'swatches';
+  box.setAttribute('aria-hidden', 'true');
+  for (const t of tokens) {
+    const dot = document.createElement('span');
+    dot.style.background = `var(${t})`;
+    box.append(dot);
+  }
+  return box;
+}
+
 /** Toggle buttons across the top. `onToggle` gets the key; call `render` with the new state. */
 export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) => void) {
   const buttons = {} as Record<LayerKey, HTMLButtonElement>;
@@ -26,6 +48,76 @@ export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) 
       select.addEventListener('change', () => onChange(select.value));
       buttons[after].after(select);
       return select;
+    },
+    /**
+     * Insert a menu with coloured dots right after a layer's button (F037). Not a <select>, because
+     * some browsers ignore colours in there. It is a popover, so the scrolling phone toolbar cannot
+     * cut it off; the radio inputs give arrow keys, and the browser handles Escape and focus.
+     */
+    addColourMenu(after: LayerKey, label: string, options: ColourOption[], value: string, onChange: (id: string) => void) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'colour-button';
+      const menu = document.createElement('div');
+      menu.className = 'colour-menu';
+      menu.popover = 'auto';
+      menu.setAttribute('role', 'radiogroup');
+      menu.setAttribute('aria-label', label);
+      button.popoverTargetElement = menu;
+      const renderButton = (o: ColourOption) => {
+        button.replaceChildren(swatches(o.tokens), o.label);
+        button.setAttribute('aria-label', `${label}: ${o.label}`);
+      };
+      const close = () => {
+        if (menu.matches(':popover-open')) menu.hidePopover();
+      };
+
+      for (const o of options) {
+        const row = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = `${after}-choice`;
+        input.className = 'sr-only';
+        input.checked = o.id === value;
+        input.addEventListener('change', () => {
+          renderButton(o);
+          onChange(o.id);
+        });
+        row.append(input, swatches(o.tokens), o.label);
+        row.addEventListener('click', (e) => {
+          if (e.detail === 0) return; // arrow keys send clicks with detail 0; only a real click or tap closes
+          setTimeout(() => { // after the browser has moved focus to the radio input
+            close();
+            button.focus();
+          });
+        });
+        menu.append(row);
+        if (input.checked) renderButton(o);
+      }
+      menu.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        close();
+      });
+      menu.addEventListener('beforetoggle', (e) => {
+        if (e.newState !== 'open') return;
+        const r = button.getBoundingClientRect();
+        const left = Math.max(MENU_MARGIN, Math.min(r.left, window.innerWidth - MENU_WIDTH - MENU_MARGIN));
+        menu.style.left = `${left}px`;
+        menu.style.top = `${r.bottom + 4}px`;
+        menu.style.maxHeight = `${window.innerHeight - r.bottom - 4 - MENU_MARGIN}px`;
+      });
+      menu.addEventListener('toggle', (e) => {
+        if (e.newState === 'open') menu.querySelector<HTMLInputElement>('input:checked')?.focus();
+      });
+      window.addEventListener('resize', close); // it would no longer be under its button
+      buttons[after].after(button, menu);
+      return {
+        setVisible(on: boolean) {
+          if (!on) close();
+          button.hidden = !on;
+        },
+      };
     },
     /** Show that a layer is still loading (F027). */
     setBusy(key: LayerKey, on: boolean) {

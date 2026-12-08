@@ -8,7 +8,10 @@
   --panel-border: rgb(255 255 255 / 0.1);
   --blur: 16px;
   --accent: #f5a524;
-  --debris: #e0705f;
+  --debris: #e0705f; /* Fengyun 1C, and debris of unknown origin */
+  --debris-cosmos-2251: #f08bd0; /* one colour per debris cloud (F037) */
+  --debris-iridium-33: #7ddc8a;
+  --debris-cosmos-1408: #b79bff;
   --satellite: #7ab8ff;
   --danger: #ff6b6b;
   --divider: rgb(255 255 255 / 0.08);
@@ -34,13 +37,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
 /* Layer toggles (F011): plain buttons with a square indicator */
 #toolbar { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 22px; }
-#toolbar button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; background: none; border: 0; border-radius: 6px; color: var(--text); font: 500 14px Inter, system-ui, sans-serif; cursor: pointer; }
+#toolbar button { display: flex; white-space: nowrap; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; background: none; border: 0; border-radius: 6px; color: var(--text); font: 500 14px Inter, system-ui, sans-serif; cursor: pointer; }
 #toolbar .box { width: 14px; height: 14px; box-sizing: border-box; border-radius: 3px; border: 2px solid var(--muted); background: transparent; }
 #toolbar button[aria-pressed="true"] .box { border-color: var(--accent); background: var(--accent); }
 #toolbar button[data-error] .box { border-color: var(--danger); }
 #toolbar select { align-self: center; min-height: 32px; padding: 0 10px; border-radius: 999px; font: 500 13px Inter, system-ui, sans-serif; color: var(--text); background: var(--panel); border: 1px solid var(--panel-border); cursor: pointer; }
 #toolbar select option { color: var(--bg); }
 #toolbar select[hidden] { display: none; }
+
+/* Debris cloud menu with colours (F037). Fixed button width, so the toolbar does not shift while choosing. */
+#toolbar .colour-button { flex: none; align-self: center; box-sizing: border-box; width: 172px; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; background: var(--panel); border: 1px solid var(--panel-border); }
+#toolbar .colour-button[hidden] { display: none; }
+.swatches { flex: none; display: flex; gap: 3px; }
+.swatches span { width: 8px; height: 8px; border-radius: 50%; }
+.colour-menu { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: 220px; padding: 6px; overflow-y: auto; border-radius: 14px; font-size: 13px; color: var(--text); background: var(--card); border: 1px solid var(--panel-border); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
+.colour-menu label { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; cursor: pointer; }
+.colour-menu label:hover, .colour-menu label:has(:checked) { background: var(--chip); }
+.colour-menu label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Notice (F006): a pill with a coloured dot */
 #notice { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; background: var(--notice-bg); border: 1px solid var(--notice-border); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
@@ -125,6 +138,13 @@ kbd { display: inline-block; min-width: 20px; margin-right: 2px; padding: 3px 6p
 @media (min-width: 641px) and (min-height: 501px) { /* not on phones (F019 has its own toolbar row) */
   body.toolbar-below #toolbar { top: 64px; }
   body.toolbar-below #notice { top: 124px; }
+}
+
+/* Both pickers showing on a laptop (F037): tighter, and scrolls inside itself when still too wide */
+@media (min-width: 641px) and (max-width: 1500px) and (min-height: 501px) {
+  #toolbar { width: max-content; max-width: calc(100vw - 32px); gap: 10px; overflow-x: auto; scrollbar-width: none; }
+  #toolbar::-webkit-scrollbar { display: none; }
+  #toolbar button, #toolbar select { flex: none; }
 }
 
 /* Medium widths: let the strip shrink before the phone layout */

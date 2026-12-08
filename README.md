@@ -93,6 +93,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F033 | Tilted follow view | In follow mode (`F`) the camera looks from 30 degrees beside the orbit, so the trail curves around the Earth | Tilt direction from the orbit normal, hand-checked on the equator |
 | F034 | Toolbar row fix | When the window is too narrow, the layer toolbar moves to its own row under the title instead of covering the simulated time | Pure fit check with hand-worked widths; phone layout unchanged |
 | F035 | Lock view looks down | In the lock view (`L`) the camera aims 30 degrees below the horizon, so more of the Earth passes beneath the ISS | Pitched look-at point, hand-checked on the equator |
+| F037 | Debris picker and colours | Show all debris or one of four clouds (Fengyun 1C, Cosmos 2251, Iridium 33, Cosmos 1408), each with its own colour on the globe and in the menu | Filtered in the browser, no new request; colour per dot, still one draw call |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -106,6 +107,9 @@ Debris, Satellites and Sky start off; turn them on in the toolbar.
 </p>
 <p>
 <a href="docs/images/screenshots/iss-tracker-follow-view.jpg"><img src="docs/images/screenshots/iss-tracker-follow-view.jpg" alt="Follow view (F), tilted 30 degrees: the ISS over the South Pacific at night, its orange trail curving around the Earth, with time zone borders and the satellite shell" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-orbit-over-asia.jpg"><img src="docs/images/screenshots/iss-tracker-orbit-over-asia.jpg" alt="Orbit over Asia at 60x: the ISS over the western Pacific at dusk, its orange trail curving under the Earth, with time zone borders, the night side and the satellite shell" width="49%"></a>
+</p>
+<p>
 <a href="docs/images/screenshots/iss-tracker-phone.jpg"><img src="docs/images/screenshots/iss-tracker-phone.jpg" alt="Phone layout: South America and Antarctica under the ISS with time zones, the speed buttons above a two-row info panel, and a note that heavy layers start off on small screens" width="24%"></a>
 </p>
 
@@ -401,7 +405,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 285 web tests and 45 API tests now (35 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 298 web tests and 45 API tests now (36 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
