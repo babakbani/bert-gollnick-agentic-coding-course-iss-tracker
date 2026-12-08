@@ -1,6 +1,6 @@
 # ISS Tracker
 
-![ISS Tracker in motion: the International Space Station circling a 3D Earth among thousands of satellite and debris dots, with time zone borders, altitude rings, the layer toolbar along the top and live position, altitude and speed along the bottom](docs/images/screenshots/iss-tracker-demo.gif)
+![ISS Tracker in motion: a blue wireframe globe gets its Earth skin and night side while the ISS moves along its orbit, then about 2,700 pieces of debris rain in from space and bounce into place, and finally all active satellites appear around the Earth](docs/images/screenshots/iss-tracker-debris-demo.gif)
 
 A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, tell satellite groups and debris clouds apart by colour, show real time zones, and speed time up to watch a whole day pass in 24 seconds. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
 
@@ -154,8 +154,6 @@ Debris, Satellites, Sky, Altitude and Time zones start off; turn them on in the 
 <a href="docs/images/screenshots/iss-tracker-lock-60x.jpg"><img src="docs/images/screenshots/iss-tracker-lock-60x.jpg" alt="Lock view (L) at 60x: riding along behind the ISS over the Arabian Sea, with its trail leading back over Arabia and the Red Sea" width="49%"></a>
 <a href="docs/images/screenshots/iss-tracker-phone-60x.jpg"><img src="docs/images/screenshots/iss-tracker-phone-60x.jpg" alt="Phone layout: the ISS over Europe, the speed buttons, and a two-row info panel along the bottom" width="24%"></a>
 </p>
-
-The animation at the top is older: it still shows the first ISS icon and blue satellites.
 
 ## Controls
 
