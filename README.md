@@ -97,6 +97,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F038 | Satellite colours | Starlink soft grey-white, OneWeb cyan, GPS yellow, all others blue, on the globe and in the Satellites menu | Recognised by catalogue name, once per download; the last chosen group always wins |
 | F039 | Debris pictures | The hover card shows satellite wreckage instead of a rock, and a tumbling dead satellite for ones that no longer work | Own pixel art from `scripts/make-card-icons.py`; picked by status, radar size and catalogue number |
 | F040 | Earth skin | Turn the Earth picture off to see the blue wireframe globe the project started with; always on when the app starts | Second three.js mesh, see-through, switched by visibility |
+| F041 | Smooth trail | While time is sped up, the trail is one continuous line that always ends at the ISS | Marker, trail and predicted orbit from one calculation per frame |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -276,7 +277,7 @@ The Debris and Satellites layers need orbital data for up to about 15,800 object
 | People in space | Every hour | Crews change every few months, so an hour is plenty. |
 | Dot positions on screen | Once a second, in a Web Worker; up to 10 times a second while time is sped up | Recalculating 15,800 orbits for every frame (60 times a second) would make the page stutter. Once a second in a background thread keeps it smooth. Objects move about 7.5 km in a second, too little to notice at this scale. Sped up, a second covers up to an hour of orbit, so the worker is asked more often, but never before it has answered the last request. |
 | Sun, Moon and planets | Every minute; every 0.1 s while time is sped up | They move slowly across the sky, but at 3600x a minute of real time is two and a half days. |
-| ISS while time is sped up | Once a second, from its TLE | Live readings only exist for now, so the marker, trail, prediction and info panel follow the orbit prediction at the simulated time. |
+| ISS while time is sped up | Every frame for the marker, trail and predicted orbit, once a second for the info panel; all from its TLE | Live readings only exist for now, so everything follows the orbit prediction at the simulated time. The marker and both lines share one calculation per frame, so the trail never lags behind. |
 | Time zone labels | Once a minute (app clock) | They show hours and minutes. |
 
 **When live ISS data fails:** the marker keeps moving along the orbit predicted from the TLE, and a notice says the data is out of date. wheretheiss.at is often slow (6 to 10 s per answer), so this happens more than you might expect.
@@ -408,7 +409,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 328 web tests and 45 API tests now (39 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 333 web tests and 45 API tests now (40 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.

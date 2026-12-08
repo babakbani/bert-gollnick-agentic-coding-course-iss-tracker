@@ -49,7 +49,7 @@ import { altitudeFromDisplayRadius } from './orbit/displayRadius';
 import { CARD_ICONS, orbitalSpeedKmh, rcsBand } from './identify';
 import { backToLive, createClock, formatSimTime, isLive, setRate, simTime, spinAngle, SPEEDS } from './simClock';
 import { loadSpinPaused, saveSpinPaused, shouldSpin } from './spin';
-import { inEarthShadow, periodFromTle } from './orbit/simIss';
+import { inEarthShadow, periodFromTle, simulatedOrbit } from './orbit/simIss';
 import { loadGroup, satelliteKind, saveGroup, SATELLITE_GROUPS, SATELLITE_KINDS, type SatelliteGroupId, type SatelliteKind } from './satelliteGroups';
 import { DEBRIS_CLOUDS, DEBRIS_SOURCES, debrisSource, filterDebris, loadDebrisSource, saveDebrisSource, type DebrisSourceId } from './debrisSources';
 
@@ -341,8 +341,24 @@ function fallbackFix() {
   }
 }
 
+/**
+ * While time is not live: the ISS, its trail and the predicted orbit for this frame, from one
+ * calculation, so the lines never lag behind the marker (F041). Null when there is nothing to draw.
+ */
+function simulatedFix() {
+  if (!tle || clockLive() || !paths.group.visible) return null;
+  try {
+    const o = simulatedOrbit(tle, appDate());
+    paths.setTrail(trail.onSimulated(o.trail.map(toPoint)));
+    paths.setPrediction(o.prediction.map((p) => markerPosition(p.lat, p.lon, p.alt)));
+    return o.now;
+  } catch {
+    return null; // simulateIss reports it once a second
+  }
+}
+
 view.onFrame((now) => {
-  const fb = fallbackFix();
+  const fb = simulatedFix() ?? fallbackFix();
   if (fb && !to) to = fb; // no live fix yet: start from the prediction
   if (!to) return;
   marker.visible = shown.iss;
@@ -499,18 +515,12 @@ const toPoint = (p: { lat: number; lon: number; alt: number }): P => {
   const v = markerPosition(p.lat, p.lon, p.alt);
   return [v.x, v.y, v.z];
 };
-const toVector = (p: { lat: number; lon: number; alt: number }) => {
-  const v = markerPosition(p.lat, p.lon, p.alt);
-  return new Vector3(v.x, v.y, v.z);
-};
-/** The ISS at the simulated time, from the TLE: trail, prediction and info panel (F028). */
+/** The info panel and status text for the simulated time, from the TLE (F028). The lines: simulatedFix. */
 function simulateIss() {
   if (!tle) return;
   const d = appDate();
   try {
     const p = propagateAt(tle, d);
-    paths.setTrail(trail.onSimulated(predictOrbit(tle, new Date(d.getTime() - 90 * 60_000), 90, 30).map(toPoint)));
-    paths.setPrediction(predictOrbit(tle, d, 92, 30).map(toVector));
     const period = periodFromTle(tle.line2);
     const sun = subsolarPoint(d);
     const sv = latLonToVector3(sun.lat, sun.lon, 0, 1);
