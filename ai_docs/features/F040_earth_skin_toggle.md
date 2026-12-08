@@ -1,6 +1,6 @@
 # F040: Earth skin toggle (wireframe globe)
 
-**Status:** Draft
+**Status:** Implemented (2026-12-08)
 **Created:** 2026-12-08
 **Related specs:** F001, F009, F011, F017, F019, F024, F027, F028, F034, F037
 
@@ -27,14 +27,14 @@ As the person giving a demo, I want to take the skin off the Earth and put it ba
 - **Phones:** the button is there too. It is not a heavy layer (F019).
 
 ## Acceptance criteria
-- [ ] The app starts with "Earth skin" on and the Earth looking as it does today.
-- [ ] Turning it off shows the blue wireframe, turning with the view; turning it on brings the Earth back at once.
-- [ ] After turning it off and reloading, the app starts with the skin on, and the other layers as they were left.
-- [ ] With the skin off, debris behind the globe is visible and can be hovered; with the skin on, it is hidden and cannot.
-- [ ] With every other layer off, only the wireframe globe and the stars are left in the scene.
+- [x] The app starts with "Earth skin" on and the Earth looking as it does today.
+- [x] Turning it off shows the blue wireframe, turning with the view; turning it on brings the Earth back at once.
+- [x] After turning it off and reloading, the app starts with the skin on, and the other layers as they were left.
+- [x] With the skin off, debris behind the globe is visible and can be hovered; with the skin on, it is hidden and cannot.
+- [x] With every other layer off, only the wireframe globe and the stars are left in the scene.
 - [ ] Reloading with a slow network and turning the skin off at once keeps the wireframe when the picture arrives.
-- [ ] With both pickers showing, the toolbar fits in a 1,424 px wide window. In a 1,280 px window it may scroll inside itself (F037).
-- [ ] Typecheck and the full test suite are green.
+- [x] With both pickers showing, the toolbar fits in a 1,424 px wide window. In a 1,280 px window it may scroll inside itself (F037).
+- [x] Typecheck and the full test suite are green.
 
 ## Affected files
 - `apps/web/src/layers.ts`: the `earthSkin` key, label and default; `loadLayers` always returns it as on.
@@ -52,12 +52,12 @@ As the person giving a demo, I want to take the skin off the Earth and put it ba
 - **Level:** unit (plus a visual check)
 - **Runner and location:** Vitest, `apps/web/src/layers.test.ts`, `apps/web/src/scene/createScene.test.ts`
 - **Cases:**
-  - [ ] `DEFAULT_LAYERS.earthSkin` is `true` and `LAYER_LABELS.earthSkin` is `'Earth skin'`.
-  - [ ] `LAYER_KEYS` is `['iss', 'spacewalk', 'orbits', 'earthSkin', 'dayNight', 'timeZones', 'debris', 'satellites', 'sky', 'altitude', 'astronauts']`.
-  - [ ] `toggleLayer(DEFAULT_LAYERS, 'earthSkin').earthSkin` is `false`.
-  - [ ] **Always on at the start:** with `{"earthSkin":false,"iss":false}` saved, `loadLayers` gives `earthSkin` `true` and `iss` `false`.
-  - [ ] Saved data from before this feature, `{"iss":true}`, loads with `earthSkin` `true`.
-  - [ ] `createWireframeGlobe()` has a material with `wireframe` `true` and colour `2563eb` (`getHexString()`), and a geometry with radius 1 and 64 x 64 segments.
+  - [x] `DEFAULT_LAYERS.earthSkin` is `true` and `LAYER_LABELS.earthSkin` is `'Earth skin'`.
+  - [x] `LAYER_KEYS` is `['iss', 'spacewalk', 'orbits', 'earthSkin', 'dayNight', 'timeZones', 'debris', 'satellites', 'sky', 'altitude', 'astronauts']`.
+  - [x] `toggleLayer(DEFAULT_LAYERS, 'earthSkin').earthSkin` is `false`.
+  - [x] **Always on at the start:** with `{"earthSkin":false,"iss":false}` saved, `loadLayers` gives `earthSkin` `true` and `iss` `false`.
+  - [x] Saved data from before this feature, `{"iss":true}`, loads with `earthSkin` `true`.
+  - [x] `createWireframeGlobe()` has a material with `wireframe` `true` and colour `2563eb` (`getHexString()`), and a geometry with radius 1 and 64 x 64 segments.
 - **Red first:** the order, "always on at the start" and wireframe cases.
 - **Visual check:** the acceptance criteria above, with Day/night on and off, and at 440 x 956.
 
@@ -69,3 +69,8 @@ As the person giving a demo, I want to take the skin off the Earth and put it ba
 - The name "Earth skin" comes from the request.
 - The toolbar width builds on F037, which is built but not yet committed.
 - The debris drop animation, earlier proposed as F040, becomes F041.
+
+## Implementation notes (2026-12-08)
+- `viewport.test.ts` also lists every layer, so it got the new key too.
+- The check for the toolbar's own row (F034) now also looks at the "People in space" panel. F037's tighter spacing had let the toolbar stay on the title row at 1,424 px, where the panel covered the Astronauts button.
+- Still to check by eye: turning the skin off while the Earth picture is loading. The two globes are separate, so the picture cannot replace the wireframe.

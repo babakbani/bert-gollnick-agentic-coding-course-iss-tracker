@@ -50,7 +50,7 @@ import { CARD_ICONS, orbitalSpeedKmh, rcsBand } from './identify';
 import { backToLive, createClock, formatSimTime, isLive, setRate, simTime, spinAngle, SPEEDS } from './simClock';
 import { loadSpinPaused, saveSpinPaused, shouldSpin } from './spin';
 import { inEarthShadow, periodFromTle } from './orbit/simIss';
-import { loadGroup, saveGroup, SATELLITE_GROUPS, type SatelliteGroupId } from './satelliteGroups';
+import { loadGroup, satelliteKind, saveGroup, SATELLITE_GROUPS, SATELLITE_KINDS, type SatelliteGroupId, type SatelliteKind } from './satelliteGroups';
 import { DEBRIS_CLOUDS, DEBRIS_SOURCES, debrisSource, filterDebris, loadDebrisSource, saveDebrisSource, type DebrisSourceId } from './debrisSources';
 
 const POLL_MS = 5000;
@@ -126,12 +126,17 @@ const statusEl = $('status');
 // ---- header layout (F034): toolbar on its own row when it would cover the title or time ----
 function placeToolbar() {
   const toolbarEl = $('toolbar');
-  const below = toolbarNeedsOwnRow(window.innerWidth, toolbarEl.offsetWidth, $('hud').getBoundingClientRect().right);
+  // The toolbar is centred, so the wider of the two sides decides: the title, or the crew panel (F040).
+  const crew = $('astros');
+  const rightSide = crew.hidden ? 0 : window.innerWidth - crew.getBoundingClientRect().left;
+  const side = Math.max($('hud').getBoundingClientRect().right, rightSide);
+  const below = toolbarNeedsOwnRow(window.innerWidth, toolbarEl.offsetWidth, side);
   document.body.classList.toggle('toolbar-below', below);
 }
 const headerObserver = new ResizeObserver(placeToolbar);
 headerObserver.observe($('toolbar'));
 headerObserver.observe($('hud'));
+headerObserver.observe($('astros'));
 window.addEventListener('resize', placeToolbar);
 let connection: ConnectionState = INITIAL_STATE;
 function setConnection(next: ConnectionState) {
@@ -577,20 +582,26 @@ const debrisPicker = toolbar.addColourMenu(
   },
 );
 
-// ---- satellites layer with group picker (F016) ----
+// ---- satellites layer with group picker (F016), coloured by kind (F038) ----
 let satGroup: SatelliteGroupId = loadGroup(localStorage);
+const satelliteColor = cssVar('--satellite') || 'skyblue';
+const kindColors = Object.fromEntries(
+  SATELLITE_KINDS.map((k) => [k.id, new Color(cssVar(k.token) || satelliteColor)]),
+) as Record<SatelliteKind, Color>;
 const satellites = createObjectLayer({
   scene,
-  color: cssVar('--satellite') || 'skyblue',
+  color: satelliteColor,
+  colorOf: (o) => kindColors[satelliteKind(o.name)],
   onError: (m) => toolbar.setError('satellites', m),
   now: appNow,
   fast: () => clock.rate > 1,
 });
-const groupPicker = toolbar.addPicker('satellites', 'Satellite group', SATELLITE_GROUPS, satGroup, (id) => {
+const groupPicker = toolbar.addColourMenu('satellites', 'Satellite group', SATELLITE_GROUPS, satGroup, (id) => {
   satGroup = id as SatelliteGroupId;
   saveGroup(satGroup, localStorage);
+  hideCard();
   if (shown.satellites) void satellites.show(satGroup);
-});
+}, 300);
 
 // ---- hover identification (F017) ----
 const card = createObjectCard($('objectCard'));
@@ -619,7 +630,7 @@ function pick() {
     if (screenXY.length < count * 2) screenXY = new Float32Array(count * 2);
     for (let i = 0; i < count; i++) {
       tmp.set(positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!);
-      const hidden = isBehindEarth(camera.position, tmp);
+      const hidden = shown.earthSkin && isBehindEarth(camera.position, tmp);
       tmp.project(camera);
       const ok = !hidden && tmp.z < 1;
       screenXY[i * 2] = ok ? rect.left + ((tmp.x + 1) / 2) * rect.width : Number.NaN;
@@ -693,6 +704,7 @@ function applyLayers() {
   const noteOn = compact && HEAVY_LAYERS.some((k) => !shown[k]);
   compactNote.hidden = !noteOn;
   compactNote.textContent = noteOn ? 'Heavy layers start off on small screens.' : '';
+  view.setEarthSkin(shown.earthSkin);
   marker.visible = shown.iss && to !== null;
   spacewalk.group.visible = shown.spacewalk && shown.iss && to !== null;
   paths.group.visible = shown.orbits;
@@ -700,7 +712,7 @@ function applyLayers() {
   debrisPicker.setVisible(shown.debris);
   if (shown.debris) void debris.show('debris');
   else debris.hide();
-  groupPicker.hidden = !shown.satellites;
+  groupPicker.setVisible(shown.satellites);
   if (shown.satellites) void satellites.show(satGroup);
   else satellites.hide();
   hideCard();

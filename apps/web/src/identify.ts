@@ -1,4 +1,5 @@
 // Turns catalogue codes into readable hover-card text (F017). Pure, no DOM.
+import { debrisSource } from './debrisSources';
 
 const OPERATORS: [prefix: string, operator: string][] = [
   ['STARLINK', 'SpaceX'],
@@ -114,6 +115,7 @@ export function formatRcs(rcsM2: number): string {
 
 export interface CardInput {
   name: string;
+  noradId?: number;
   type?: string | null;
   owner?: string | null;
   launchDate?: string | null;
@@ -154,16 +156,31 @@ export function cardLines(o: CardInput): string[] {
 }
 
 // ---- picture on the hover card (F030) ----
-export type CardIcon = 'satellite' | 'rocket' | 'rock';
+export type CardIcon = 'satellite' | 'dead' | 'rocket' | 'wreck' | 'panel' | 'plate' | 'foil' | 'rock';
 export const CARD_ICONS: Record<CardIcon, { src: string; alt: string }> = {
   satellite: { src: '/icons/card-satellite.png', alt: 'Satellite' },
+  dead: { src: '/icons/card-dead.png', alt: 'Dead satellite' },
   rocket: { src: '/icons/card-rocket.png', alt: 'Rocket stage' },
-  rock: { src: '/icons/card-rock.png', alt: 'Debris' },
+  wreck: { src: '/icons/card-wreck.png', alt: 'Debris' },
+  panel: { src: '/icons/card-panel.png', alt: 'Debris' },
+  plate: { src: '/icons/card-plate.png', alt: 'Debris' },
+  foil: { src: '/icons/card-foil.png', alt: 'Debris' },
+  rock: { src: '/icons/card-rock.png', alt: 'Unknown object' },
 };
 
-/** Which picture the card shows: payloads are satellites, rocket bodies rocket stages, the rest rocks. */
-export function cardIcon(type: string | null | undefined): CardIcon | null {
-  if (!type) return null;
-  if (type === 'PAY') return 'satellite';
-  return type === 'R/B' ? 'rocket' : 'rock';
+// Small debris: the catalogue does not say which part it was, so these are only for variety (F039).
+const SMALL_PIECES = ['panel', 'plate', 'foil'] as const;
+
+/** Which picture the card shows (F030, F039). An object always gets the same one. */
+export function cardIcon(o: CardInput): CardIcon | null {
+  if (!o.type) return null;
+  if (o.type === 'R/B') return 'rocket';
+  if (o.type === 'PAY') {
+    const dead = o.opsStatus === '-' || o.opsStatus === 'D' || debrisSource(o.name) !== null;
+    return dead ? 'dead' : 'satellite';
+  }
+  if (o.type !== 'DEB') return 'rock';
+  const band = rcsBand(o.rcsM2);
+  if (band === 'medium' || band === 'large') return 'wreck';
+  return SMALL_PIECES[(o.noradId ?? 1) % 3] ?? 'plate';
 }

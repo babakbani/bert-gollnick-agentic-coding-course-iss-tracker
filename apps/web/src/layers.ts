@@ -1,12 +1,13 @@
-export type LayerKey = 'iss' | 'astronauts' | 'orbits' | 'dayNight' | 'spacewalk' | 'debris' | 'satellites' | 'sky' | 'altitude' | 'timeZones';
+export type LayerKey = 'iss' | 'astronauts' | 'orbits' | 'earthSkin' | 'dayNight' | 'spacewalk' | 'debris' | 'satellites' | 'sky' | 'altitude' | 'timeZones';
 export type Layers = Record<LayerKey, boolean>;
 
 /** Toolbar order (F024): the ISS and its spacewalker first, the crew list last. */
-export const LAYER_KEYS: LayerKey[] = ['iss', 'spacewalk', 'orbits', 'dayNight', 'timeZones', 'debris', 'satellites', 'sky', 'altitude', 'astronauts'];
+export const LAYER_KEYS: LayerKey[] = ['iss', 'spacewalk', 'orbits', 'earthSkin', 'dayNight', 'timeZones', 'debris', 'satellites', 'sky', 'altitude', 'astronauts'];
 export const LAYER_LABELS: Record<LayerKey, string> = {
   iss: 'ISS',
   astronauts: 'Astronauts',
   orbits: 'Orbit',
+  earthSkin: 'Earth skin',
   dayNight: 'Day/night',
   spacewalk: 'Spacewalker',
   debris: 'Debris',
@@ -19,6 +20,7 @@ export const DEFAULT_LAYERS: Readonly<Layers> = Object.freeze({
   iss: true,
   astronauts: true,
   orbits: true,
+  earthSkin: true, // off shows the wireframe globe (F040)
   dayNight: true,
   spacewalk: true,
   debris: false, // heavier layers start off (F015, F016)
@@ -44,6 +46,7 @@ export function loadLayers(storage: Storage): Layers {
         if (typeof v === 'boolean') out[k] = v;
       }
     }
+    out.earthSkin = true; // the app always starts with the full Earth (F040)
     return out;
   } catch {
     return { ...DEFAULT_LAYERS };

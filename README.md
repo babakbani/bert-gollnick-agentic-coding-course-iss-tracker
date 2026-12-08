@@ -73,7 +73,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F013 | Spacewalk | A cartoon astronaut tethered to the ISS | Self-made SVG sprite, animated per frame |
 | F014 | Satellite data | `GET /api/satellites?group=...` | CelesTrak satellite groups (refreshed at most every 2 h) and catalogue (daily), stored in SQLite (`node:sqlite`) on a Docker volume |
 | F015 | Debris | About 2,700 debris pieces from four major break-ups, at their true relative altitudes | Positions computed with SGP4 once a second in a Web Worker; one three.js draw call |
-| F016 | Satellites | Pick a group: Brightest, GPS, OneWeb, Starlink or All active (about 15,800) | Same pipeline as F015; the chosen group is remembered |
+| F016 | Satellites | Pick a group: Visible by eye (the brightest, seen without a telescope), GPS, OneWeb, Starlink or All active (about 15,800) | Same pipeline as F015; the chosen group is remembered |
 | F017 | Hover card | Hover over a dot for its name, operator (e.g. SpaceX), country, status, launch date and orbit (extended by F026 and F030) | CelesTrak catalogue fields plus a small operator lookup table; nothing extra is fetched on hover |
 | F018 | Sky | Sun, Moon and planets in their real directions right now | Computed in the browser from published formulas, updated every minute; checked against NASA JPL Horizons |
 | F019 | Mobile mode | Compact layout on phones; heavy layers start off there | CSS breakpoints plus a tested viewport rule |
@@ -94,6 +94,9 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F034 | Toolbar row fix | When the window is too narrow, the layer toolbar moves to its own row under the title instead of covering the simulated time | Pure fit check with hand-worked widths; phone layout unchanged |
 | F035 | Lock view looks down | In the lock view (`L`) the camera aims 30 degrees below the horizon, so more of the Earth passes beneath the ISS | Pitched look-at point, hand-checked on the equator |
 | F037 | Debris picker and colours | Show all debris or one of four clouds (Fengyun 1C, Cosmos 2251, Iridium 33, Cosmos 1408), each with its own colour on the globe and in the menu | Filtered in the browser, no new request; colour per dot, still one draw call |
+| F038 | Satellite colours | Starlink soft grey-white, OneWeb cyan, GPS yellow, all others blue, on the globe and in the Satellites menu | Recognised by catalogue name, once per download; the last chosen group always wins |
+| F039 | Debris pictures | The hover card shows satellite wreckage instead of a rock, and a tumbling dead satellite for ones that no longer work | Own pixel art from `scripts/make-card-icons.py`; picked by status, radar size and catalogue number |
+| F040 | Earth skin | Turn the Earth picture off to see the blue wireframe globe the project started with; always on when the app starts | Second three.js mesh, see-through, switched by visibility |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -311,7 +314,7 @@ The latitude and longitude of every object are always true; only the height is s
 | Node/Express instead of the brief's Python/FastAPI | One language (TypeScript) and one test runner (Vitest) everywhere; the existing setup carried over | Departs from the course brief |
 | A server in between instead of the browser calling APIs | No mixed-content or CORS problems (Open Notify is HTTP only), one cache shared by all viewers, and any future keys stay on the server | One more service to run, and Vercel alone cannot host it |
 | Debris, Satellites and Sky off by default | Keeps the first view fast and uncluttered, especially on phones | Users have to discover the toolbar buttons |
-| "Brightest" as the default satellite group (155 objects) | Starlink makes up most of the 15,800 active satellites; "All active" is mostly Starlink and the heaviest to draw | You have to pick other groups yourself |
+| "Visible by eye" as the default satellite group (155 objects) | Starlink makes up most of the 15,800 active satellites; "All active" is mostly Starlink and the heaviest to draw | You have to pick other groups yourself |
 | Operator names from a small lookup table | The catalogue gives only the country (e.g. US), not the company (SpaceX) | Covers the big constellations; other objects show only their country |
 | Satellite purpose from name rules, not the UCS Satellite Database | UCS is a spreadsheet download, not an API, its updates are paused (last release May 2023), and no clear reuse licence was found | Purpose shows only for well-known names (Starlink, GPS, NOAA, ...) |
 | One app clock instead of reading the real time everywhere | Lets time run at 60x, 600x or 3600x with the Sun, Sky, satellites, ISS and time zones all in step | While not live, the ISS comes from its orbit prediction (TLE), not live readings |
@@ -405,7 +408,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 298 web tests and 45 API tests now (36 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 328 web tests and 45 API tests now (39 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.

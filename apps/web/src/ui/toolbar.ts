@@ -40,24 +40,17 @@ export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) 
     render(layers: Layers) {
       for (const key of LAYER_KEYS) buttons[key].setAttribute('aria-pressed', String(layers[key]));
     },
-    /** Insert a labelled <select> right after a layer's button; returns it. */
-    addPicker(after: LayerKey, label: string, options: { id: string; label: string }[], value: string, onChange: (id: string) => void) {
-      const select = document.createElement('select');
-      select.setAttribute('aria-label', label);
-      for (const o of options) select.append(new Option(o.label, o.id, false, o.id === value));
-      select.addEventListener('change', () => onChange(select.value));
-      buttons[after].after(select);
-      return select;
-    },
     /**
      * Insert a menu with coloured dots right after a layer's button (F037). Not a <select>, because
      * some browsers ignore colours in there. It is a popover, so the scrolling phone toolbar cannot
      * cut it off; the radio inputs give arrow keys, and the browser handles Escape and focus.
+     * With `keyDelayMs`, stepping through with the arrow keys calls `onChange` only after a pause, or
+     * when the menu closes (F038).
      */
-    addColourMenu(after: LayerKey, label: string, options: ColourOption[], value: string, onChange: (id: string) => void) {
+    addColourMenu(after: LayerKey, label: string, options: ColourOption[], value: string, onChange: (id: string) => void, keyDelayMs = 0) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'colour-button';
+      button.className = `colour-button ${after}`;
       const menu = document.createElement('div');
       menu.className = 'colour-menu';
       menu.popover = 'auto';
@@ -72,6 +65,16 @@ export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) 
         if (menu.matches(':popover-open')) menu.hidePopover();
       };
 
+      let pending: string | null = null; // chosen, but not passed on yet
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const apply = () => {
+        clearTimeout(timer);
+        if (pending === null) return;
+        const id = pending;
+        pending = null;
+        onChange(id);
+      };
+
       for (const o of options) {
         const row = document.createElement('label');
         const input = document.createElement('input');
@@ -81,7 +84,10 @@ export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) 
         input.checked = o.id === value;
         input.addEventListener('change', () => {
           renderButton(o);
-          onChange(o.id);
+          pending = o.id;
+          clearTimeout(timer);
+          if (keyDelayMs > 0) timer = setTimeout(apply, keyDelayMs);
+          else apply();
         });
         row.append(input, swatches(o.tokens), o.label);
         row.addEventListener('click', (e) => {
@@ -100,7 +106,7 @@ export function createToolbar(container: HTMLElement, onToggle: (key: LayerKey) 
         close();
       });
       menu.addEventListener('beforetoggle', (e) => {
-        if (e.newState !== 'open') return;
+        if (e.newState !== 'open') return apply();
         const r = button.getBoundingClientRect();
         const left = Math.max(MENU_MARGIN, Math.min(r.left, window.innerWidth - MENU_WIDTH - MENU_MARGIN));
         menu.style.left = `${left}px`;

@@ -7,7 +7,7 @@ import {
   PerspectiveCamera,
   Texture,
 } from 'three';
-import { createGlobe, createLights, resize } from './createScene';
+import { createGlobe, createLights, createWireframeGlobe, resize } from './createScene';
 
 describe('resize', () => {
   it('updates the camera aspect and the renderer size', () => {
@@ -56,6 +56,15 @@ describe('createGlobe', () => {
     const lon0 = find(0.5, 0.5);
     expect(lon0.x).toBeCloseTo(1, 5);
     expect(lon0.z).toBeCloseTo(0, 5);
+  });
+});
+
+describe('createWireframeGlobe (F040)', () => {
+  it('is the blue 64 x 64 wireframe the project started with', () => {
+    const globe = createWireframeGlobe();
+    expect(globe.material.wireframe).toBe(true);
+    expect(globe.material.color.getHexString()).toBe('2563eb');
+    expect(globe.geometry.parameters).toMatchObject({ radius: 1, widthSegments: 64, heightSegments: 64 });
   });
 });
 

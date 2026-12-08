@@ -18,6 +18,7 @@ import { MAX_DISTANCE, MIN_DISTANCE } from '../controls';
 import { isCompact, pixelRatioFor } from '../viewport';
 
 export const EARTH_TEXTURE_URL = '/textures/earth_blue_marble.jpg';
+const WIREFRAME_COLOR = 0x2563eb;
 const FALLBACK_GLOBE_COLOR = 0x1e3a8a; // plain ocean blue if the texture fails
 
 export const DEFAULT_CAMERA_POSITION = { x: 4, y: 1, z: 0 }; // looking at lat 0 / lon 0
@@ -30,6 +31,8 @@ export interface SceneHandle {
   globe: Mesh;
   ambient: AmbientLight;
   sun: DirectionalLight;
+  /** Show the Earth picture, or the see-through wireframe instead (F040). */
+  setEarthSkin(on: boolean): void;
   /** Register a function to run every frame (before rendering). */
   onFrame(fn: (timeMs: number) => void): void;
 }
@@ -62,6 +65,11 @@ export function createGlobe(texture: Texture | null): Mesh<SphereGeometry, MeshS
   return new Mesh(new SphereGeometry(1, 96, 64), createGlobeMaterial(texture));
 }
 
+/** The see-through globe from the first version of the project (F040). */
+export function createWireframeGlobe(): Mesh<SphereGeometry, MeshStandardMaterial> {
+  return new Mesh(new SphereGeometry(1, 64, 64), new MeshStandardMaterial({ color: WIREFRAME_COLOR, wireframe: true }));
+}
+
 /** One ambient light (keeps the night side faintly visible) and one directional "sun". */
 export function createLights(): Light[] {
   const ambient = new AmbientLight(0xffffff, 0.35);
@@ -88,8 +96,10 @@ export function createScene(container: HTMLElement): SceneHandle {
   controls.maxDistance = MAX_DISTANCE;
 
   const globe = createGlobe(null);
+  const wireframe = createWireframeGlobe();
+  wireframe.visible = false;
   const [ambient, sun] = createLights() as [AmbientLight, DirectionalLight];
-  scene.add(globe, createStarfield(), ambient, sun);
+  scene.add(globe, wireframe, createStarfield(), ambient, sun);
   const frameFns: ((t: number) => void)[] = [];
 
   new TextureLoader().load(
@@ -112,5 +122,10 @@ export function createScene(container: HTMLElement): SceneHandle {
     renderer.render(scene, camera);
   });
 
-  return { scene, camera, renderer, controls, globe, ambient, sun, onFrame: (fn) => frameFns.push(fn) };
+  const setEarthSkin = (on: boolean) => {
+    globe.visible = on;
+    wireframe.visible = !on;
+  };
+
+  return { scene, camera, renderer, controls, globe, ambient, sun, setEarthSkin, onFrame: (fn) => frameFns.push(fn) };
 }

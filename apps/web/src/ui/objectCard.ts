@@ -9,7 +9,7 @@ export function createObjectCard(el: HTMLElement) {
       const strong = document.createElement('strong');
       strong.textContent = title ?? '';
       const lines = rest.map((line) => Object.assign(document.createElement('span'), { textContent: line }));
-      const kind = cardIcon(obj.type);
+      const kind = cardIcon(obj);
       if (kind) {
         // Fixed size, so the card is measured correctly before the picture loads (F030).
         const img = Object.assign(document.createElement('img'), { ...CARD_ICONS[kind], width: 64, height: 64, className: `card-icon ${kind}` });

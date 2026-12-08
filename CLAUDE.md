@@ -36,4 +36,4 @@ Images run typecheck and tests during the build, so a red test fails `docker com
 `threejs-specialist` (3D work), `test-engineer` (writes failing tests), `code-improver` (read-only review), and the `/council` advisors: `tech-optimist`, `risk-analyst`, `user-advocate`, `business-strategist`, `ethics-critic`.
 
 ## Features
-Backlog in the cookbook, section 7. Specs in `ai_docs/features/` (F001 to F035 and F037 implemented as of 2026-12-08).
+Backlog in the cookbook, section 7. Specs in `ai_docs/features/` (F001 to F035 and F037 to F040 implemented as of 2026-12-08).

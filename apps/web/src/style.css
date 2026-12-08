@@ -12,7 +12,10 @@
   --debris-cosmos-2251: #f08bd0; /* one colour per debris cloud (F037) */
   --debris-iridium-33: #7ddc8a;
   --debris-cosmos-1408: #b79bff;
-  --satellite: #7ab8ff;
+  --satellite: #7ab8ff; /* satellites without a colour of their own */
+  --satellite-starlink: #b8b6b1; /* one colour per kind (F038) */
+  --satellite-oneweb: #2fe0e6;
+  --satellite-gps: #ffe14d;
   --danger: #ff6b6b;
   --divider: rgb(255 255 255 / 0.08);
   --chip: rgb(255 255 255 / 0.1);
@@ -41,12 +44,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #toolbar .box { width: 14px; height: 14px; box-sizing: border-box; border-radius: 3px; border: 2px solid var(--muted); background: transparent; }
 #toolbar button[aria-pressed="true"] .box { border-color: var(--accent); background: var(--accent); }
 #toolbar button[data-error] .box { border-color: var(--danger); }
-#toolbar select { align-self: center; min-height: 32px; padding: 0 10px; border-radius: 999px; font: 500 13px Inter, system-ui, sans-serif; color: var(--text); background: var(--panel); border: 1px solid var(--panel-border); cursor: pointer; }
-#toolbar select option { color: var(--bg); }
-#toolbar select[hidden] { display: none; }
 
-/* Debris cloud menu with colours (F037). Fixed button width, so the toolbar does not shift while choosing. */
+/* Debris and satellite menus with colours (F037, F038). Fixed button width, so the toolbar does not shift while choosing. */
 #toolbar .colour-button { flex: none; align-self: center; box-sizing: border-box; width: 172px; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; background: var(--panel); border: 1px solid var(--panel-border); }
+#toolbar .colour-button.satellites { width: 144px; }
 #toolbar .colour-button[hidden] { display: none; }
 .swatches { flex: none; display: flex; gap: 3px; }
 .swatches span { width: 8px; height: 8px; border-radius: 50%; }
@@ -90,13 +91,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #objectCard[hidden] { display: none; }
 /* Picture on the hover card (F030) */
 #objectCard img.card-icon { width: 64px; height: 64px; margin: 0 auto 4px; image-rendering: pixelated; }
-#objectCard img.card-icon.rock { animation: card-spin 6s linear infinite; }
+#objectCard img.card-icon.rock,
+#objectCard img.card-icon.wreck,
+#objectCard img.card-icon.panel,
+#objectCard img.card-icon.plate,
+#objectCard img.card-icon.foil { animation: card-spin 6s linear infinite; }
+#objectCard img.card-icon.dead,
 #objectCard img.card-icon.rocket { animation: card-spin 10s linear infinite; }
 #objectCard img.card-icon.satellite { animation: card-float 3s ease-in-out infinite; }
 @keyframes card-spin { to { transform: rotate(360deg); } }
 @keyframes card-float { 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) {
-  #objectCard img.card-icon { animation: none; }
+  #objectCard img.card-icon { animation: none !important; } /* the rules per picture are more specific */
 }
 #objectCard strong { font-size: 13px; font-weight: 600; color: var(--text); }
 
@@ -141,10 +147,10 @@ kbd { display: inline-block; min-width: 20px; margin-right: 2px; padding: 3px 6p
 }
 
 /* Both pickers showing on a laptop (F037): tighter, and scrolls inside itself when still too wide */
-@media (min-width: 641px) and (max-width: 1500px) and (min-height: 501px) {
+@media (min-width: 641px) and (max-width: 1600px) and (min-height: 501px) {
   #toolbar { width: max-content; max-width: calc(100vw - 32px); gap: 10px; overflow-x: auto; scrollbar-width: none; }
   #toolbar::-webkit-scrollbar { display: none; }
-  #toolbar button, #toolbar select { flex: none; }
+  #toolbar button { flex: none; }
 }
 
 /* Medium widths: let the strip shrink before the phone layout */
@@ -159,7 +165,7 @@ kbd { display: inline-block; min-width: 20px; margin-right: 2px; padding: 3px 6p
   /* One row that scrolls inside itself: no page scroll and no overlap at 360 px */
   #toolbar { top: calc(44px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); transform: none; justify-content: flex-start; flex-wrap: nowrap; gap: 4px 14px; overflow-x: auto; scrollbar-width: none; }
   #toolbar::-webkit-scrollbar { display: none; }
-  #toolbar button, #toolbar select { flex: none; }
+  #toolbar button { flex: none; }
   #compactNote { display: block; position: fixed; top: calc(90px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
   #compactNote[hidden] { display: none; }
   #toolbar button { min-height: 44px; font-size: 13px; }

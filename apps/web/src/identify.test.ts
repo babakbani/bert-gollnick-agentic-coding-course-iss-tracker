@@ -119,24 +119,51 @@ describe('richer satellite card (F026)', () => {
   });
 });
 
-describe('card picture (F030)', () => {
-  it('shows a satellite for payloads', () => {
-    expect(cardIcon('PAY')).toBe('satellite');
+describe('card picture (F030, F039)', () => {
+  const debris = { name: 'FENGYUN 1C DEB', type: 'DEB', rcsM2: 0.02 };
+
+  it('shows a satellite for working satellites, also when the status is not published', () => {
+    expect(cardIcon({ name: 'STARLINK-1008', type: 'PAY', opsStatus: '+' })).toBe('satellite');
+    expect(cardIcon({ name: 'COSMOS 1536', type: 'PAY', opsStatus: '' })).toBe('satellite');
+    expect(cardIcon({ name: 'X', type: 'PAY' })).toBe('satellite');
+  });
+  it('shows a dead satellite for inactive, decayed and broken-up satellites', () => {
+    expect(cardIcon({ name: 'SEASAT 1', type: 'PAY', opsStatus: '-' })).toBe('dead');
+    expect(cardIcon({ name: 'SEASAT 1', type: 'PAY', opsStatus: 'D' })).toBe('dead');
+    expect(cardIcon({ name: 'COSMOS 2251', type: 'PAY', opsStatus: '' })).toBe('dead');
   });
   it('shows a rocket stage for rocket bodies', () => {
-    expect(cardIcon('R/B')).toBe('rocket');
+    expect(cardIcon({ name: 'SL-3 R/B', type: 'R/B' })).toBe('rocket');
   });
-  it('shows a rock for debris and unknown objects', () => {
-    expect(cardIcon('DEB')).toBe('rock');
-    expect(cardIcon('UNK')).toBe('rock');
+  it('shows small debris as one of three pieces, always the same for one object', () => {
+    expect(cardIcon({ ...debris, noradId: 30000 })).toBe('panel');
+    expect(cardIcon({ ...debris, noradId: 30001 })).toBe('plate');
+    expect(cardIcon({ ...debris, noradId: 30002 })).toBe('foil');
+    expect(cardIcon(debris)).toBe('plate');
+  });
+  it('shows medium and large debris as a wreck', () => {
+    expect(cardIcon({ ...debris, noradId: 30000, rcsM2: 0.1 })).toBe('wreck');
+    expect(cardIcon({ ...debris, noradId: 30000, rcsM2: 2 })).toBe('wreck');
+    expect(cardIcon({ ...debris, noradId: 30000, rcsM2: 0.09 })).toBe('panel');
+    expect(cardIcon({ ...debris, noradId: 30000, rcsM2: null })).toBe('panel');
+  });
+  it('shows a rock for unknown objects', () => {
+    expect(cardIcon({ name: 'X', type: 'UNK' })).toBe('rock');
   });
   it('shows nothing without a type', () => {
-    expect(cardIcon(undefined)).toBeNull();
-    expect(cardIcon(null)).toBeNull();
+    expect(cardIcon({ name: 'X' })).toBeNull();
+    expect(cardIcon({ name: 'X', type: null })).toBeNull();
   });
-  it('points at the three pictures', () => {
-    expect(CARD_ICONS.satellite).toEqual({ src: '/icons/card-satellite.png', alt: 'Satellite' });
-    expect(CARD_ICONS.rocket).toEqual({ src: '/icons/card-rocket.png', alt: 'Rocket stage' });
-    expect(CARD_ICONS.rock).toEqual({ src: '/icons/card-rock.png', alt: 'Debris' });
+  it('points at the eight pictures', () => {
+    expect(CARD_ICONS).toEqual({
+      satellite: { src: '/icons/card-satellite.png', alt: 'Satellite' },
+      dead: { src: '/icons/card-dead.png', alt: 'Dead satellite' },
+      rocket: { src: '/icons/card-rocket.png', alt: 'Rocket stage' },
+      wreck: { src: '/icons/card-wreck.png', alt: 'Debris' },
+      panel: { src: '/icons/card-panel.png', alt: 'Debris' },
+      plate: { src: '/icons/card-plate.png', alt: 'Debris' },
+      foil: { src: '/icons/card-foil.png', alt: 'Debris' },
+      rock: { src: '/icons/card-rock.png', alt: 'Unknown object' },
+    });
   });
 });

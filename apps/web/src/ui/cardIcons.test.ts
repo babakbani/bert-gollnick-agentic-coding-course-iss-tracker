@@ -11,7 +11,10 @@ const bytes = (name: string): Uint8Array => {
 const u32 = (b: Uint8Array, at: number) => new DataView(b.buffer).getUint32(at);
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-describe.each(['card-satellite.png', 'card-rocket.png', 'card-rock.png'])('%s (F030)', (name) => {
+describe.each([
+  'card-satellite.png', 'card-rocket.png', 'card-rock.png',
+  'card-dead.png', 'card-wreck.png', 'card-panel.png', 'card-plate.png', 'card-foil.png',
+])('%s (F030, F039)', (name) => {
   it('is a 32 x 32 PNG', () => {
     const b = bytes(name);
     expect([...b.subarray(0, 8)]).toEqual(PNG_SIGNATURE);
@@ -26,6 +29,9 @@ describe.each(['card-satellite.png', 'card-rocket.png', 'card-rock.png'])('%s (F
 describe('card picture styles (F030)', () => {
   it('keeps the pixels sharp', () => {
     expect(css).toMatch(/#objectCard img\.card-icon\s*\{[^}]*image-rendering:\s*pixelated/);
+  });
+  it.each(['dead', 'wreck', 'panel', 'plate', 'foil'])('moves the %s picture (F039)', (kind) => {
+    expect(css).toMatch(new RegExp(`#objectCard img\\.card-icon\\.${kind}\\b[^{}]*\\{[^}]*animation:`));
   });
   it('stops the animation for reduced motion', () => {
     expect(css).toMatch(/prefers-reduced-motion:\s*reduce\)\s*\{[^}]*#objectCard img\.card-icon\s*\{[^}]*animation:\s*none/);

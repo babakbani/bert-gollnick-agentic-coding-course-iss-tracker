@@ -111,3 +111,18 @@ describe('debris cloud colours (F037)', () => {
     expect(contrastRatio(hex, vars['--bg']!)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('satellite colours (F038)', () => {
+  const vars = parseCssVars(styleCss);
+
+  it.each([
+    ['--satellite', '#7ab8ff'],
+    ['--satellite-starlink', '#b8b6b1'],
+    ['--satellite-oneweb', '#2fe0e6'],
+    ['--satellite-gps', '#ffe14d'],
+  ])('defines %s as %s, readable and not a debris or ISS colour', (token, hex) => {
+    expect(vars[token]).toBe(hex);
+    expect(contrastRatio(hex, vars['--bg']!)).toBeGreaterThanOrEqual(3);
+    expect(['#e0705f', '#f08bd0', '#7ddc8a', '#b79bff', '#f5a524']).not.toContain(vars[token]);
+  });
+});

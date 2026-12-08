@@ -1,6 +1,6 @@
 # F039: Better pictures for debris and dead satellites
 
-**Status:** Draft
+**Status:** Implemented (2026-12-08)
 **Created:** 2026-12-08
 **Related specs:** F015, F017, F020, F026, F030, F037
 
@@ -46,14 +46,14 @@ As a visitor hovering dots around the Earth, I want the picture to show what the
 - **Instant display:** the new pictures are loaded once at the start, like the others.
 
 ## Acceptance criteria
-- [ ] Hovering several debris dots shows different pieces of wreckage, and never a rock.
-- [ ] Hovering the same piece again, also after a reload, shows the same picture.
+- [x] Hovering several debris dots shows different pieces of wreckage, and never a rock.
+- [x] Hovering the same piece again, also after a reload, shows the same picture.
 - [ ] Hovering an inactive satellite in "Brightest" shows the dead satellite, tumbling slowly.
-- [ ] Working satellites and rocket stages look as before.
-- [ ] All pictures are sharp, easy to tell apart at 64 px, and clearly one set.
-- [ ] With reduced motion on, all pictures are still.
-- [ ] The network tab shows each picture loaded once at the start.
-- [ ] Typecheck and the full test suite are green.
+- [x] Working satellites and rocket stages look as before.
+- [x] All pictures are sharp, easy to tell apart at 64 px, and clearly one set.
+- [x] With reduced motion on, all pictures are still.
+- [x] The network tab shows each picture loaded once at the start.
+- [x] Typecheck and the full test suite are green.
 
 ## Affected files
 - `scripts/make-card-icons.py`: five new drawings.
@@ -75,15 +75,15 @@ As a visitor hovering dots around the Earth, I want the picture to show what the
 - **Level:** unit (plus a visual check)
 - **Runner and location:** Vitest, `apps/web/src/identify.test.ts`, `apps/web/src/ui/cardIcons.test.ts`
 - **Cases:**
-  - [ ] **Debris is not a rock:** `cardIcon` for `{ name: 'FENGYUN 1C DEB', type: 'DEB', rcsM2: 0.02 }` is `'panel'` with `noradId: 30000`, `'plate'` with `30001`, `'foil'` with `30002`, and `'plate'` without a number.
-  - [ ] The same debris with `noradId: 30000` is `'wreck'` with `rcsM2: 0.1` and with `rcsM2: 2`, and `'panel'` with `rcsM2: 0.09` and with `rcsM2: null`.
-  - [ ] `{ name: 'SEASAT 1', type: 'PAY', opsStatus: '-' }` is `'dead'`; with `opsStatus: 'D'` it is also `'dead'`.
-  - [ ] `{ name: 'COSMOS 2251', type: 'PAY', opsStatus: '' }` is `'dead'` (it broke up, although its status is empty).
-  - [ ] `{ name: 'COSMOS 1536', type: 'PAY', opsStatus: '' }` and `{ name: 'STARLINK-1008', type: 'PAY', opsStatus: '+' }` are `'satellite'`.
-  - [ ] `{ name: 'SL-3 R/B', type: 'R/B' }` is `'rocket'`; `{ name: 'X', type: 'UNK' }` is `'rock'`; without a type, or with `type: null`, it is `null`.
-  - [ ] `CARD_ICONS` has the `src` and `alt` from the table for all eight pictures, for example `CARD_ICONS.foil` is `{ src: '/icons/card-foil.png', alt: 'Debris' }`.
-  - [ ] Each of the five new files is a 32 x 32 PNG under 4 KB.
-  - [ ] `style.css` has an animation rule for `dead`, `wreck`, `panel`, `plate` and `foil`.
+  - [x] **Debris is not a rock:** `cardIcon` for `{ name: 'FENGYUN 1C DEB', type: 'DEB', rcsM2: 0.02 }` is `'panel'` with `noradId: 30000`, `'plate'` with `30001`, `'foil'` with `30002`, and `'plate'` without a number.
+  - [x] The same debris with `noradId: 30000` is `'wreck'` with `rcsM2: 0.1` and with `rcsM2: 2`, and `'panel'` with `rcsM2: 0.09` and with `rcsM2: null`.
+  - [x] `{ name: 'SEASAT 1', type: 'PAY', opsStatus: '-' }` is `'dead'`; with `opsStatus: 'D'` it is also `'dead'`.
+  - [x] `{ name: 'COSMOS 2251', type: 'PAY', opsStatus: '' }` is `'dead'` (it broke up, although its status is empty).
+  - [x] `{ name: 'COSMOS 1536', type: 'PAY', opsStatus: '' }` and `{ name: 'STARLINK-1008', type: 'PAY', opsStatus: '+' }` are `'satellite'`.
+  - [x] `{ name: 'SL-3 R/B', type: 'R/B' }` is `'rocket'`; `{ name: 'X', type: 'UNK' }` is `'rock'`; without a type, or with `type: null`, it is `null`.
+  - [x] `CARD_ICONS` has the `src` and `alt` from the table for all eight pictures, for example `CARD_ICONS.foil` is `{ src: '/icons/card-foil.png', alt: 'Debris' }`.
+  - [x] Each of the five new files is a 32 x 32 PNG under 4 KB.
+  - [x] `style.css` has an animation rule for `dead`, `wreck`, `panel`, `plate` and `foil`.
 - **Red first:** the debris, dead satellite and file cases.
 - **Visual check:** all eight pictures side by side at 64 px on the card background, then hovering in the app.
 
@@ -94,3 +94,8 @@ As a visitor hovering dots around the Earth, I want the picture to show what the
 ## Open questions and dependencies
 - None blocking. The look of the pictures can be adjusted after a first version.
 - Depends on F030 (card pictures), F020 (radar size bands) and F037 (`debrisSource`), which is built but not yet committed.
+
+## Implementation notes (2026-12-08)
+- Checked in headless Chrome: debris shows `panel`, `plate`, `foil` and `wreck`, never the rock; all eight pictures are loaded once at the start.
+- Still to check by eye: an inactive satellite in "Brightest" (the choice of picture is covered by tests).
+- Fixed on the way: the F030 reduced-motion rule never worked, because the animation rules per picture are more specific. It now has `!important`, and the browser check shows no animation.

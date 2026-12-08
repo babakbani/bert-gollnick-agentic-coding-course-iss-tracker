@@ -2,11 +2,13 @@
 // and feeds the dots. Thin glue over tested pieces (batch, satellitesClient, objectPoints).
 import type { Color, Scene } from 'three';
 import { createObjectPoints } from '../scene/objectPoints';
+import { createLatest } from './latest';
 import { fetchSatellites, type SpaceObject } from './satellitesClient';
 
 const TICK_MS = 1000;
 const FAST_TICK_MS = 100;
 const REFRESH_MS = 2 * 60 * 60 * 1000; // matches the API's CelesTrak limit
+const RETRY_MS = 60 * 1000; // after a failed refresh
 
 export function createObjectLayer(opts: {
   scene: Scene;
@@ -33,11 +35,16 @@ export function createObjectLayer(opts: {
   let downloaded: SpaceObject[] = [];
   let sent: SpaceObject[] = []; // the objects the worker has, after the filter
   let loadId = 0; // counts what was sent; replies for an older number are ignored (F037)
+  let sentColors: Float32Array | undefined; // r, g, b per sent object, worked out once (F038)
   let objects: SpaceObject[] = []; // the objects the drawn dots belong to
   let indices: Int32Array = new Int32Array(0);
   let count = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
-  let loading: Promise<void> | null = null;
+  let wanted: string | null = null; // the last chosen group
+  let on = false; // the layer is turned on, perhaps still loading
+  const latest = createLatest(); // a newer choice of group makes older downloads irrelevant (F038)
+  let loading: { group: string; done: Promise<boolean> } | null = null;
+  let lastAttempt = 0;
 
   let waiting = false; // a tick is with the worker; do not queue more
   let lastTick = 0;
@@ -53,9 +60,14 @@ export function createObjectLayer(opts: {
       for (let i = 0; i < count; i++) sizes[i] = opts.sizeOf(objects[indices[i]!]!);
     }
     let colors: Float32Array | undefined;
-    if (opts.colorOf) {
+    if (sentColors) {
       colors = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) opts.colorOf(objects[indices[i]!]!).toArray(colors, i * 3);
+      for (let i = 0; i < count; i++) {
+        const from = indices[i]! * 3;
+        colors[i * 3] = sentColors[from]!;
+        colors[i * 3 + 1] = sentColors[from + 1]!;
+        colors[i * 3 + 2] = sentColors[from + 2]!;
+      }
     }
     dots.update(e.data.positions, count, sizes, colors);
   };
@@ -68,39 +80,67 @@ export function createObjectLayer(opts: {
   /** Give the worker the chosen objects and ask for their positions. */
   const send = () => {
     sent = opts.filter ? opts.filter(downloaded) : downloaded;
+    if (opts.colorOf) {
+      const all = new Float32Array(sent.length * 3);
+      for (const [i, o] of sent.entries()) opts.colorOf(o).toArray(all, i * 3);
+      sentColors = all;
+    }
     loadId++;
     worker.postMessage({ type: 'load', loadId, records: sent.map(({ line1, line2 }) => ({ line1, line2 })) });
     tick();
   };
 
-  async function load(g: string) {
+  /** Download a group and start using it; false when it failed or a newer choice was made meanwhile. */
+  async function download(g: string): Promise<boolean> {
+    const job = latest.start();
+    lastAttempt = Date.now();
     try {
       const res = await fetchSatellites(g, fetch);
+      if (!latest.isCurrent(job)) return false;
       downloaded = res.objects;
       group = g;
       loadedAt = Date.now();
       opts.onError(null);
       send();
+      return true;
     } catch {
-      opts.onError('Data unavailable. Turn the layer off and on to retry.');
-      throw new Error('load failed');
+      if (latest.isCurrent(job)) opts.onError('Data unavailable. Turn the layer off and on to retry.');
+      return false;
+    } finally {
+      if (latest.isCurrent(job)) loading = null;
     }
   }
+  /** Start a download, or join the one already running for the same group. */
+  const load = (g: string): Promise<boolean> => {
+    if (loading?.group !== g) loading = { group: g, done: download(g) };
+    return loading.done;
+  };
+  const isOld = () => Date.now() - loadedAt > REFRESH_MS;
+  const stop = () => {
+    clearInterval(timer);
+    timer = undefined;
+    dots.points.visible = false;
+  };
 
   return {
     points: dots.points,
     async show(g: string) {
-      if (group !== g || Date.now() - loadedAt > REFRESH_MS) {
-        loading ??= load(g).finally(() => (loading = null));
-        try {
-          await loading;
-        } catch {
+      on = true;
+      wanted = g;
+      if (group !== g || isOld()) {
+        const ok = await load(g);
+        if (!on || wanted !== g) return; // turned off, or another group chosen meanwhile
+        if (!ok) {
+          if (group !== g) stop(); // do not leave the previous group's dots under the new name
           return;
         }
+      } else if (loading) {
+        latest.start(); // back to the group already here: drop the other download
+        loading = null;
       }
       dots.points.visible = true;
       timer ??= setInterval(() => {
-        if (Date.now() - loadedAt > REFRESH_MS && group) void load(group).catch(() => {});
+        if (isOld() && group && !loading && Date.now() - lastAttempt > RETRY_MS) void load(group);
         if (waiting && Date.now() - lastTick < 5 * TICK_MS) return;
         if (opts.fast?.() || Date.now() - lastTick >= TICK_MS) tick();
       }, FAST_TICK_MS);
@@ -110,9 +150,8 @@ export function createObjectLayer(opts: {
       if (group) send();
     },
     hide() {
-      clearInterval(timer);
-      timer = undefined;
-      dots.points.visible = false;
+      on = false;
+      stop();
     },
     /** The object drawn at draw index `i` (for hover, F017). */
     objectAt(i: number): SpaceObject | undefined {

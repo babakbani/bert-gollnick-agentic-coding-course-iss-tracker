@@ -1,6 +1,6 @@
 # F038: Colour-coded satellites
 
-**Status:** Draft
+**Status:** Implemented (2026-12-08)
 **Created:** 2026-12-08
 **Related specs:** F014, F015, F016, F019, F028, F034, F037
 
@@ -22,13 +22,13 @@ As a visitor looking at satellites, I want each group to have its own colour so 
 
 | Kind | Name starts with | Colour token | Colour | Contrast on `--bg` |
 |---|---|---|---|---|
-| `starlink` | `STARLINK` | `--satellite-starlink` | `#f2f2f4` (white) | 17.5 |
+| `starlink` | `STARLINK` | `--satellite-starlink` | `#b8b6b1` (soft grey-white) | 9.6 |
 | `oneweb` | `ONEWEB` | `--satellite-oneweb` | `#2fe0e6` (cyan) | 12.0 |
 | `gps` | `GPS ` or `NAVSTAR` | `--satellite-gps` | `#ffe14d` (yellow) | 15.0 |
 | `other` | anything else | `--satellite` | `#7ab8ff` (blue, as today) | 9.4 |
 
 - **Kind by name (pure):** `satelliteKind(name)` returns the kind, ignoring upper and lower case.
-- **Same object, same colour:** the colour depends on the satellite, not on the chosen group. A Starlink is white in "Starlink" and in "All active".
+- **Same object, same colour:** the colour depends on the satellite, not on the chosen group. A Starlink is grey-white in "Starlink" and in "All active".
 - **Colours in the drop-down:** the satellite picker becomes the same menu as the debris picker. The groups, their order, the default and the saved choice (`iss-tracker.satellite-group`) stay the same:
 
 | Choice | Dots in the menu |
@@ -36,8 +36,8 @@ As a visitor looking at satellites, I want each group to have its own colour so 
 | Brightest | blue |
 | GPS | yellow |
 | OneWeb | cyan |
-| Starlink | white |
-| All active | blue, yellow, cyan, white |
+| Starlink | grey-white |
+| All active | blue, yellow, cyan, grey-white |
 
 - **Brightest is blue:** it is a mix of mostly rocket stages and older satellites, not a family with its own names, so its objects are `other`. On 2026-12-08 it held no Starlink, OneWeb or GPS satellites.
 - **Different from debris:** none of the four colours is used by a debris cloud (coral, pink, green, violet) or by the ISS trail (amber).
@@ -46,17 +46,17 @@ As a visitor looking at satellites, I want each group to have its own colour so 
 - **Speed:** each satellite's kind is worked out once per download, not on every position update (up to 10 a second while time is sped up). All satellites remain one draw call.
 
 ## Acceptance criteria
-- [ ] "All active" shows four colours at once, matching the dots in the menu.
-- [ ] "Starlink", "OneWeb", "GPS" and "Brightest" each show one colour, the one in the menu.
-- [ ] With Debris (all) and Satellites (All active) both on, satellites and debris can be told apart.
-- [ ] Hovering a white, cyan or yellow dot shows a Starlink, OneWeb or GPS card.
-- [ ] Choosing "Starlink" and then quickly "GPS" ends with only GPS satellites.
-- [ ] Holding the down arrow from "Brightest" to "All active" requests only `group=active` (network tab).
-- [ ] The choice is still selected after a reload, including a choice saved before this feature.
-- [ ] The menu works with the keyboard alone, and is fully visible at 440 x 956.
+- [x] "All active" shows four colours at once, matching the dots in the menu.
+- [x] "Starlink", "OneWeb", "GPS" and "Brightest" each show one colour, the one in the menu.
+- [x] With Debris (all) and Satellites (All active) both on, satellites and debris can be told apart.
+- [x] Hovering a grey-white, cyan or yellow dot shows a Starlink, OneWeb or GPS card.
+- [x] Choosing "Starlink" and then quickly "GPS" ends with only GPS satellites.
+- [x] Holding the down arrow from "Brightest" to "All active" requests only `group=active` (network tab).
+- [x] The choice is still selected after a reload, including a choice saved before this feature.
+- [x] The menu works with the keyboard alone, and is fully visible at 440 x 956.
 - [ ] With both pickers showing, the toolbar fits in a 1,280 px wide window.
 - [ ] "All active" at 3600x moves as smoothly as before.
-- [ ] Typecheck and the full test suite are green.
+- [x] Typecheck and the full test suite are green.
 
 ## Affected files
 - `apps/web/src/satelliteGroups.ts`: `SATELLITE_KINDS`, `satelliteKind`, and the colour tokens per group.
@@ -80,13 +80,13 @@ As a visitor looking at satellites, I want each group to have its own colour so 
 - **Level:** unit (plus a visual check)
 - **Runner and location:** Vitest, `apps/web/src/satelliteGroups.test.ts`, `apps/web/src/data/latest.test.ts`, `apps/web/src/ui/theme.test.ts`
 - **Cases:**
-  - [ ] `satelliteKind('STARLINK-1008')` is `'starlink'`, `satelliteKind('ONEWEB-0012')` is `'oneweb'`, `satelliteKind('GPS BIIR-5  (PRN 22)')` and `satelliteKind('NAVSTAR 53 (USA 175)')` are `'gps'`, `satelliteKind('starlink-1008')` is `'starlink'`.
-  - [ ] `satelliteKind('ATLAS CENTAUR 2')`, `satelliteKind('GPSTEST')` and `satelliteKind('')` are `'other'`.
-  - [ ] The groups' tokens are: `brightest` `['--satellite']`, `gps` `['--satellite-gps']`, `oneweb` `['--satellite-oneweb']`, `starlink` `['--satellite-starlink']`, `active` `['--satellite', '--satellite-gps', '--satellite-oneweb', '--satellite-starlink']`.
-  - [ ] `createLatest()`: after `const a = latest.start(); const b = latest.start();`, `latest.isCurrent(a)` is `false` and `latest.isCurrent(b)` is `true`, whichever finishes first.
-  - [ ] `style.css` defines the four tokens with the values in the table, each with at least 3:1 contrast with `--bg`.
-  - [ ] None of the four values is `#e0705f`, `#f08bd0`, `#7ddc8a`, `#b79bff` (debris) or `#f5a524` (accent).
-  - [ ] The existing F016 cases (order, default, saving and loading) still pass unchanged.
+  - [x] `satelliteKind('STARLINK-1008')` is `'starlink'`, `satelliteKind('ONEWEB-0012')` is `'oneweb'`, `satelliteKind('GPS BIIR-5  (PRN 22)')` and `satelliteKind('NAVSTAR 53 (USA 175)')` are `'gps'`, `satelliteKind('starlink-1008')` is `'starlink'`.
+  - [x] `satelliteKind('ATLAS CENTAUR 2')`, `satelliteKind('GPSTEST')` and `satelliteKind('')` are `'other'`.
+  - [x] The groups' tokens are: `brightest` `['--satellite']`, `gps` `['--satellite-gps']`, `oneweb` `['--satellite-oneweb']`, `starlink` `['--satellite-starlink']`, `active` `['--satellite', '--satellite-gps', '--satellite-oneweb', '--satellite-starlink']`.
+  - [x] `createLatest()`: after `const a = latest.start(); const b = latest.start();`, `latest.isCurrent(a)` is `false` and `latest.isCurrent(b)` is `true`, whichever finishes first.
+  - [x] `style.css` defines the four tokens with the values in the table, each with at least 3:1 contrast with `--bg`.
+  - [x] None of the four values is `#e0705f`, `#f08bd0`, `#7ddc8a`, `#b79bff` (debris) or `#f5a524` (accent).
+  - [x] The existing F016 cases (order, default, saving and loading) still pass unchanged.
 - **Red first:** the `satelliteKind`, `createLatest` and token cases.
 - **Visual check:** the acceptance criteria above, especially "All active" with all debris, over the bright and the dark side of the Earth.
 
@@ -95,6 +95,13 @@ As a visitor looking at satellites, I want each group to have its own colour so 
 - `show(g)` can start the new download straight away and drop an older result when it arrives. The same group must not be downloaded twice at the same time.
 
 ## Open questions and dependencies
-- Are the colours fine: Starlink white, OneWeb cyan, GPS yellow, the rest blue? White is the easiest to tell from the other colours, but the background stars are white too. Starlink gets it because its thousands of dots form a clear shell around the Earth.
+- Decided (2026-12-08): Starlink soft grey-white, OneWeb cyan, GPS yellow, the rest blue. The first version had Starlink in white (`#f2f2f4`), which was too bright with over 10,000 dots; the grey-white gives off about half the light.
 - The name rules were checked against live data on 2026-12-08. Every satellite in the Starlink (10,564), OneWeb (651) and GPS (32) groups is recognised. "All active" has 8 more GPS satellites named `NAVSTAR`, which are not in CelesTrak's list of operational GPS satellites; they are yellow too.
 - Depends on F037 (colour menu, colour per dot), which is built but not yet committed.
+
+## Implementation notes (2026-12-08)
+- Checked in headless Chrome on Windows with live data: colours in "All active", the menu, quick changes of group, arrow keys, GPS hover cards, and the phone size.
+- With F040's extra button, the toolbar with both pickers is 1,369 px wide. It fits from about 1,400 px; in a 1,280 px window it scrolls inside itself, as F040 allows. That is why the 1,280 px criterion is not ticked.
+- Still to check by eye: how smooth "All active" is at 3600x (headless Chrome has no graphics card).
+- `objectLayer.ts` also got three related fixes: a layer turned off while loading stays off, an overdue refresh no longer starts a new download every 100 ms (a failed one is retried after a minute), and when a newly chosen group fails to load, the old group's dots are hidden instead of staying under the new name.
+- The group "Brightest" is now labelled "Visible by eye" (asked 2026-12-08), because the old name was unclear. Its id (`brightest`), the API and saved choices are unchanged. The text above uses the old label.

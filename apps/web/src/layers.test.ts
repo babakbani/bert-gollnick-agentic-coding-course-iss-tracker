@@ -8,11 +8,11 @@ const memoryStorage = () => {
 
 describe('layers', () => {
   it('starts with every layer on', () => {
-    expect(DEFAULT_LAYERS).toEqual({ iss: true, astronauts: true, orbits: true, dayNight: true, spacewalk: true, debris: false, satellites: false, sky: false, altitude: false, timeZones: false });
+    expect(DEFAULT_LAYERS).toEqual({ iss: true, astronauts: true, orbits: true, earthSkin: true, dayNight: true, spacewalk: true, debris: false, satellites: false, sky: false, altitude: false, timeZones: false });
   });
   it('toggles one layer without changing the input', () => {
     const next = toggleLayer(DEFAULT_LAYERS, 'iss');
-    expect(next).toEqual({ iss: false, astronauts: true, orbits: true, dayNight: true, spacewalk: true, debris: false, satellites: false, sky: false, altitude: false, timeZones: false });
+    expect(next).toEqual({ iss: false, astronauts: true, orbits: true, earthSkin: true, dayNight: true, spacewalk: true, debris: false, satellites: false, sky: false, altitude: false, timeZones: false });
     expect(DEFAULT_LAYERS.iss).toBe(true);
   });
   it('toggling twice restores the state', () => {
@@ -20,7 +20,7 @@ describe('layers', () => {
   });
   it('round-trips through storage', () => {
     const s = memoryStorage();
-    const state = { iss: false, astronauts: true, orbits: false, dayNight: true, spacewalk: false, debris: true, satellites: true, sky: true, altitude: true, timeZones: true };
+    const state = { iss: false, astronauts: true, orbits: false, earthSkin: true, dayNight: true, spacewalk: false, debris: true, satellites: true, sky: true, altitude: true, timeZones: true };
     saveLayers(state, s);
     expect(loadLayers(s)).toEqual(state);
   });
@@ -72,7 +72,7 @@ describe('altitude layer (F021)', () => {
 
 describe('toolbar order (F024)', () => {
   it('puts Spacewalker right after ISS and Astronauts last', () => {
-    expect(LAYER_KEYS).toEqual(['iss', 'spacewalk', 'orbits', 'dayNight', 'timeZones', 'debris', 'satellites', 'sky', 'altitude', 'astronauts']);
+    expect(LAYER_KEYS).toEqual(['iss', 'spacewalk', 'orbits', 'earthSkin', 'dayNight', 'timeZones', 'debris', 'satellites', 'sky', 'altitude', 'astronauts']);
     expect(LAYER_KEYS[1]).toBe('spacewalk');
     expect(LAYER_KEYS.at(-1)).toBe('astronauts');
   });
@@ -98,5 +98,21 @@ describe('time zones layer (F027)', () => {
   it('sits right after Day/night', () => {
     expect(LAYER_KEYS.indexOf('timeZones')).toBe(LAYER_KEYS.indexOf('dayNight') + 1);
     expect(LAYER_LABELS.timeZones).toBe('Time zones');
+  });
+});
+
+describe('Earth skin layer (F040)', () => {
+  it('is on by default, can be turned off, and has its label', () => {
+    expect(DEFAULT_LAYERS.earthSkin).toBe(true);
+    expect(toggleLayer(DEFAULT_LAYERS, 'earthSkin').earthSkin).toBe(false);
+    expect(LAYER_LABELS.earthSkin).toBe('Earth skin');
+  });
+  it('is always on when the app starts, whatever was saved; other layers keep their choice', () => {
+    const s = memoryStorage();
+    s.setItem('iss-tracker.layers', JSON.stringify({ earthSkin: false, iss: false }));
+    expect(loadLayers(s).earthSkin).toBe(true);
+    expect(loadLayers(s).iss).toBe(false);
+    s.setItem('iss-tracker.layers', JSON.stringify({ iss: true }));
+    expect(loadLayers(s).earthSkin).toBe(true);
   });
 });
