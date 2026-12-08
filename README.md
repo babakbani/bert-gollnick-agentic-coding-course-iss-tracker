@@ -93,12 +93,15 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F033 | Tilted follow view | In follow mode (`F`) the camera looks from 30 degrees beside the orbit, so the trail curves around the Earth | Tilt direction from the orbit normal, hand-checked on the equator |
 | F034 | Toolbar row fix | When the window is too narrow, the layer toolbar moves to its own row under the title instead of covering the simulated time | Pure fit check with hand-worked widths; phone layout unchanged |
 | F035 | Lock view looks down | In the lock view (`L`) the camera aims 30 degrees below the horizon, so more of the Earth passes beneath the ISS | Pitched look-at point, hand-checked on the equator |
+| F036 | Speed on the card | Every hover card has its own "Speed" line, also for debris | Period from the catalogue, else from the object's TLE; speed at its current height |
 | F037 | Debris picker and colours | Show all debris or one of four clouds (Fengyun 1C, Cosmos 2251, Iridium 33, Cosmos 1408), each with its own colour on the globe and in the menu | Filtered in the browser, no new request; colour per dot, still one draw call |
 | F038 | Satellite colours | Starlink soft grey-white, OneWeb cyan, GPS yellow, all others blue, on the globe and in the Satellites menu | Recognised by catalogue name, once per download; the last chosen group always wins |
 | F039 | Debris pictures | The hover card shows satellite wreckage instead of a rock, and a tumbling dead satellite for ones that no longer work | Own pixel art from `scripts/make-card-icons.py`; picked by status, radar size and catalogue number |
 | F040 | Earth skin | Turn the Earth picture off to see the blue wireframe globe the project started with; always on when the app starts | Second three.js mesh, see-through, switched by visibility |
 | F041 | Smooth trail | While time is sped up, the trail is one continuous line that always ends at the ISS | Marker, trail and predicted orbit from one calculation per frame |
 | F042 | Smooth follow | `F` glides from the current view to the ISS and keeps following it, instead of jumping | Each frame turns part of the remaining way to the moving ISS, around the Earth's axis |
+| F043 | No gray line | The gray line at 180 degrees in the Pacific is gone | The damaged right edge of the Earth picture, repaired with `scripts/fix-earth-seam.py` |
+| F044 | New ISS icon | The cartoon ISS has rows of narrow dark and orange solar panels, like the real station | Own SVG drawing, 25% larger on the globe |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -410,7 +413,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 340 web tests and 45 API tests now (41 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 350 web tests and 45 API tests now (44 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
@@ -451,7 +454,7 @@ To have Claude work on pull requests, there are three options:
 ## Credits
 
 - Course: built during the *Agentic Coding: Moderne App-Entwicklung mit KI-Tools* course by **Bert Gollnick** ([Gollnick Data Solutions](https://www.gollnickdata.de/bildungsurlaub-agentic-coding)). Course material: [GollnickDataSolutions/AgenticCoding_Material](https://github.com/GollnickDataSolutions/AgenticCoding_Material). The cookbook in `ai_docs/cookbook.md` is adapted from the course brief.
-- Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain.
+- Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain. The last 8 of its 3,840 pixel columns were repaired (F043).
 - Font: [Inter](https://rsms.me/inter/) 4.1 by Rasmus Andersson and The Inter Project Authors, under the SIL Open Font License 1.1 (`apps/web/public/fonts/OFL.txt`).
 - ISS and astronaut icons, and the pixel-art satellite, rocket stage and rock on the hover card (drawn by `scripts/make-card-icons.py`): made for this project.
 - Time zone borders: [Natural Earth](https://www.naturalearthdata.com/) `ne_10m_time_zones`, public domain (credit is not required). Prepared for the app by `scripts/prepare-timezones.py`.

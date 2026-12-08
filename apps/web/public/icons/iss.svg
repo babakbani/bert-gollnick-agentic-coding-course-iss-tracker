@@ -1,14 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <!-- Simple self-made ISS icon: truss, two pairs of solar arrays, central modules. -->
-  <g fill="none" stroke="#ffffff" stroke-width="3">
-    <line x1="14" y1="64" x2="114" y2="64"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <!-- Self-made ISS icon: truss, eight dark and eight orange solar wings, white radiators, modules. -->
+  <g>
+  <rect x="4" y="16" width="8" height="40" fill="#a79c8c"/>
+  <path d="M8 16v40M4 26h8M4 36h8M4 46h8" stroke="#5f574c" stroke-width="0.8" fill="none"/>
+  <rect x="14" y="16" width="8" height="40" fill="#a79c8c"/>
+  <path d="M18 16v40M14 26h8M14 36h8M14 46h8" stroke="#5f574c" stroke-width="0.8" fill="none"/>
+  <rect x="26" y="16" width="8" height="40" fill="#a79c8c"/>
+  <path d="M30 16v40M26 26h8M26 36h8M26 46h8" stroke="#5f574c" stroke-width="0.8" fill="none"/>
+  <rect x="36" y="16" width="8" height="40" fill="#a79c8c"/>
+  <path d="M40 16v40M36 26h8M36 36h8M36 46h8" stroke="#5f574c" stroke-width="0.8" fill="none"/>
+  <rect x="84" y="16" width="8" height="40" fill="#a79c8c"/>
+  <path d="M88 16v40M84 26h8M84 36h8M84 46h8" stroke="#5f574c" stroke-width="0.8" fill="none"/>
+  <rect x="94" y="16" width="8" height="40" fill="#a79c8c"/>
+  <path d="M98 16v40M94 26h8M94 36h8M94 46h8" stroke="#5f574c" stroke-width="0.8" fill="none"/>
+  <rect x="106" y="16" width="8" height="40" fill="#a79c8c"/>
+  <path d="M110 16v40M106 26h8M106 36h8M106 46h8" stroke="#5f574c" stroke-width="0.8" fill="none"/>
+  <rect x="116" y="16" width="8" height="40" fill="#a79c8c"/>
+  <path d="M120 16v40M116 26h8M116 36h8M116 46h8" stroke="#5f574c" stroke-width="0.8" fill="none"/>
+  <rect x="4" y="72" width="8" height="40" fill="#f2942e"/>
+  <path d="M8 72v40M4 82h8M4 92h8M4 102h8" stroke="#a85a10" stroke-width="0.8" fill="none"/>
+  <rect x="14" y="72" width="8" height="40" fill="#f2942e"/>
+  <path d="M18 72v40M14 82h8M14 92h8M14 102h8" stroke="#a85a10" stroke-width="0.8" fill="none"/>
+  <rect x="26" y="72" width="8" height="40" fill="#f2942e"/>
+  <path d="M30 72v40M26 82h8M26 92h8M26 102h8" stroke="#a85a10" stroke-width="0.8" fill="none"/>
+  <rect x="36" y="72" width="8" height="40" fill="#f2942e"/>
+  <path d="M40 72v40M36 82h8M36 92h8M36 102h8" stroke="#a85a10" stroke-width="0.8" fill="none"/>
+  <rect x="84" y="72" width="8" height="40" fill="#f2942e"/>
+  <path d="M88 72v40M84 82h8M84 92h8M84 102h8" stroke="#a85a10" stroke-width="0.8" fill="none"/>
+  <rect x="94" y="72" width="8" height="40" fill="#f2942e"/>
+  <path d="M98 72v40M94 82h8M94 92h8M94 102h8" stroke="#a85a10" stroke-width="0.8" fill="none"/>
+  <rect x="106" y="72" width="8" height="40" fill="#f2942e"/>
+  <path d="M110 72v40M106 82h8M106 92h8M106 102h8" stroke="#a85a10" stroke-width="0.8" fill="none"/>
+  <rect x="116" y="72" width="8" height="40" fill="#f2942e"/>
+  <path d="M120 72v40M116 82h8M116 92h8M116 102h8" stroke="#a85a10" stroke-width="0.8" fill="none"/>
   </g>
-  <g fill="#f5c542" stroke="#ffffff" stroke-width="2">
-    <rect x="14" y="26" width="16" height="32"/><rect x="14" y="70" width="16" height="32"/>
-    <rect x="98" y="26" width="16" height="32"/><rect x="98" y="70" width="16" height="32"/>
+  <g fill="#d5d8df">
+  <rect x="7" y="56" width="2" height="16"/>
+  <rect x="17" y="56" width="2" height="16"/>
+  <rect x="29" y="56" width="2" height="16"/>
+  <rect x="39" y="56" width="2" height="16"/>
+  <rect x="87" y="56" width="2" height="16"/>
+  <rect x="97" y="56" width="2" height="16"/>
+  <rect x="109" y="56" width="2" height="16"/>
+  <rect x="119" y="56" width="2" height="16"/>
   </g>
-  <g fill="#e5e7eb" stroke="#ffffff" stroke-width="2">
-    <rect x="52" y="52" width="24" height="24" rx="4"/>
-    <rect x="58" y="36" width="12" height="16"/><rect x="58" y="76" width="12" height="16"/>
-  </g>
+  <rect x="4" y="61" width="120" height="6" rx="1.5" fill="#e5e7eb" stroke="#8b909c" stroke-width="1"/>
+  <path d="M10 61l6 6l6-6l6 6l6-6l6 6M88 61l6 6l6-6l6 6l6-6l6 6" stroke="#8b909c" stroke-width="1" fill="none"/>
+  <g fill="#ffffff" stroke="#8b909c" stroke-width="1"><rect x="47" y="46" width="9" height="13"/><rect x="72" y="46" width="9" height="13"/><path d="M47 50.3h9M47 54.6h9M72 50.3h9M72 54.6h9"/></g>
+  <g fill="#e5e7eb" stroke="#8b909c" stroke-width="1">
+  <rect x="59" y="32" width="10" height="20" rx="3"/><rect x="58" y="50" width="12" height="26" rx="3"/>
+  <rect x="47" y="76" width="34" height="10" rx="4"/><rect x="59" y="84" width="10" height="13" rx="3"/></g>
+  <path d="M55 36h18" stroke="#e5e7eb" stroke-width="2.5"/><path d="M60 39h8M59 57h10M59 69h10M56 77v8M72 77v8" stroke="#8b909c" stroke-width="1"/>
 </svg>

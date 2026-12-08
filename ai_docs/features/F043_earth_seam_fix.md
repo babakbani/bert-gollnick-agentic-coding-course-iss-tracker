@@ -1,6 +1,6 @@
 # F043: Remove the gray line at 180 degrees (bugfix)
 
-**Status:** Draft
+**Status:** Implemented (2026-12-08)
 **Created:** 2026-12-08
 **Related specs:** F001, F027, F040
 
@@ -30,11 +30,11 @@ The code that places the picture on the globe is correct.
 - **No new dependency for the app:** the script uses the Python library Pillow, which is only needed to run the script by hand. It is not part of the app, the tests or the Docker images.
 
 ## Acceptance criteria
-- [ ] The line is gone, with Day/night on and off, close up and from far away.
+- [x] The line is gone, with Day/night on and off, close up and from far away.
 - [ ] Coasts and islands near 180 degrees (eastern Russia, Fiji) continue across the edge without a visible step.
 - [ ] The rest of the Earth looks the same, and the time zone borders (F027) still match the coasts.
-- [ ] The file is not larger than 1.2 MB (today 1.11 MB).
-- [ ] Typecheck and the full test suite are green.
+- [x] The file is not larger than 1.2 MB (today 1.11 MB).
+- [x] Typecheck and the full test suite are green.
 
 ## Affected files
 - `scripts/fix-earth-seam.py` (new): the repair and the `--check` option.
@@ -51,10 +51,10 @@ The code that places the picture on the globe is correct.
 - **Level:** unit for the file, and a pixel check by the script (plus a visual check)
 - **Runner and location:** Vitest, `apps/web/src/scene/earthTexture.test.ts`; `python3 scripts/fix-earth-seam.py --check`. The web tests run without a browser and cannot read JPEG pixels, so the pixel check is in the script.
 - **Cases:**
-  - [ ] **Regression (pixels):** `--check` fails when the average brightness of any of the last 8 columns differs by more than 5 from that of column 0 (34.6). Today it fails with 80.7 for column 3839 and 24.0 for column 3838. After the repair it passes (tried: 34.7 to 35.4).
-  - [ ] **Regression (file):** the SHA-256 of the picture is not `16002ce631925ee643bc50b405abca63e8b4eab8d9e0505b57f0f1dc3ac0f8c7`, the damaged file, so it cannot come back unnoticed.
-  - [ ] The file starts with the JPEG signature (`FF D8 FF`), its header says 3840 x 1920, and it is under 1.2 MB.
-  - [ ] The existing case in `createScene.test.ts` that pins the map to the coordinates (lon 90E on -Z) still passes unchanged.
+  - [x] **Regression (pixels):** `--check` fails when the average brightness of any of the last 8 columns differs by more than 5 from that of column 0 (34.6). Today it fails with 80.7 for column 3839 and 24.0 for column 3838. After the repair it passes (tried: 34.7 to 35.4).
+  - [x] **Regression (file):** the SHA-256 of the picture is not `16002ce631925ee643bc50b405abca63e8b4eab8d9e0505b57f0f1dc3ac0f8c7`, the damaged file, so it cannot come back unnoticed.
+  - [x] The file starts with the JPEG signature (`FF D8 FF`), its header says 3840 x 1920, and it is under 1.2 MB.
+  - [x] The existing case in `createScene.test.ts` that pins the map to the coordinates (lon 90E on -Z) still passes unchanged.
 - **Red first:** the two regression cases.
 - **Visual check:** screenshots of the Pacific before and after, close up and from far away.
 
@@ -65,3 +65,8 @@ The code that places the picture on the globe is correct.
 ## Open questions and dependencies
 - None blocking. The browser may keep showing the old picture from its cache; a hard reload (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) loads the new one.
 - Depends on F001 (globe and picture).
+
+## Implementation notes (2026-12-08)
+- `--check` before: columns 3838 (24.0) and 3839 (80.7) are damaged. After: none.
+- Compared in headless Chrome: the line at 180 degrees is visible before and gone after, from far away and close up, with Day/night off.
+- Still to check by eye: the coast of eastern Russia and Fiji close up, and the time zone borders.

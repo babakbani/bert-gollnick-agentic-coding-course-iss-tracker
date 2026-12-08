@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CARD_ICONS, cardIcon, cardLines, countryName, debrisOrigin, formatRcs, operatorFor, orbitalSpeedKmh, purposeFor, rcsBand, statusLabel, typeLabel } from './identify';
+import { CARD_ICONS, cardIcon, cardLines, cardPeriodMin, countryName, debrisOrigin, formatRcs, operatorFor, orbitalSpeedKmh, purposeFor, rcsBand, statusLabel, typeLabel } from './identify';
 
 const STARLINK = {
   name: 'STARLINK-1008', type: 'PAY', owner: 'US', launchDate: '2019-11-11', opsStatus: 'P',
@@ -107,7 +107,8 @@ describe('richer satellite card (F026)', () => {
       'SpaceX · United States',
       'Communications (internet)',
       'Partly active · Launched 11 Nov 2019',
-      'Altitude 350 to 356 km · Now 352 km · 27,700 km/h',
+      'Altitude 350 to 356 km · Now 352 km',
+      'Speed 27,700 km/h',
       'Orbits every 91.5 min · Inclination 53.1°',
     ]);
   });
@@ -165,5 +166,29 @@ describe('card picture (F030, F039)', () => {
       foil: { src: '/icons/card-foil.png', alt: 'Debris' },
       rock: { src: '/icons/card-rock.png', alt: 'Unknown object' },
     });
+  });
+});
+
+describe('speed on its own line (F036)', () => {
+  const ISS_LINE2 = '2 25544  51.6304 179.5108 0007349  93.6267 266.5563 15.49706978598087';
+  const speedLine = (lines: string[]) => lines.find((l) => l.startsWith('Speed'));
+
+  it('puts the speed right after the altitude line', () => {
+    const lines = cardLines({ ...STARLINK, periodMin: 91.5, nowAltitudeKm: 352 });
+    const i = lines.indexOf('Speed 27,700 km/h');
+    expect(lines[i - 1]).toBe('Altitude 350 to 356 km · Now 352 km');
+    expect(lines[i + 1]).toMatch(/^Orbits every 91\.5 min/);
+  });
+  it('uses the orbit data (TLE) when the catalogue has no period', () => {
+    expect(speedLine(cardLines({ name: 'FENGYUN 1C DEB', type: 'DEB', line2: ISS_LINE2, nowAltitudeKm: 420 }))).toBe('Speed 27,600 km/h');
+  });
+  it('prefers the catalogue period', () => {
+    expect(cardPeriodMin({ name: 'X', periodMin: 91.5, line2: ISS_LINE2 })).toBe(91.5);
+    expect(cardPeriodMin({ name: 'X', line2: ISS_LINE2 })).toBeCloseTo(92.9208, 3);
+  });
+  it('has no speed line without a usable period', () => {
+    expect(cardPeriodMin({ name: 'X' })).toBeNull();
+    expect(cardPeriodMin({ name: 'X', line2: 'garbage' })).toBeNull();
+    expect(speedLine(cardLines({ name: 'X', type: 'DEB', line2: 'garbage', nowAltitudeKm: 420 }))).toBeUndefined();
   });
 });

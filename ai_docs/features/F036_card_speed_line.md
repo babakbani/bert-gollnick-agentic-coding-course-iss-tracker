@@ -1,6 +1,6 @@
 # F036: Speed on its own line on the hover card
 
-**Status:** Draft
+**Status:** Implemented (2026-12-08)
 **Created:** 2026-12-06
 **Related specs:** F017, F021, F026, F028, F030, F032
 
@@ -26,9 +26,9 @@ As a visitor hovering dots around the Earth, I want to see how fast each satelli
 ## Acceptance criteria
 - [ ] Hovering a Starlink, a GPS satellite, a rocket stage and a debris piece shows a "Speed … km/h" line on each card.
 - [ ] Low objects (around 400 to 600 km) show about 27,000 to 27,700 km/h; GPS satellites (about 20,200 km up) about 14,000 km/h.
-- [ ] The altitude line ends with "Now … km", without a speed.
+- [x] The altitude line ends with "Now … km", without a speed.
 - [ ] The card still fits on screen near the window edges.
-- [ ] Typecheck and the full test suite are green.
+- [x] Typecheck and the full test suite are green.
 
 ## Affected files
 - `apps/web/src/identify.ts`: `cardPeriodMin`, `line2` in `CardInput`, the new speed line in `cardLines`.
@@ -44,11 +44,11 @@ As a visitor hovering dots around the Earth, I want to see how fast each satelli
 - **Level:** unit (plus a visual check)
 - **Runner and location:** Vitest, `apps/web/src/identify.test.ts`
 - **Cases** (speeds hand-checked with the vis-viva formula, Earth radius 6,371 km, as in the existing F026 references):
-  - [ ] STARLINK-1008 with `periodMin: 91.5, nowAltitudeKm: 352` gives the lines `…`, `'Altitude 350 to 356 km · Now 352 km'`, `'Speed 27,700 km/h'`, `'Orbits every 91.5 min · Inclination 53.1°'` (speed now on its own line, after the altitude line).
-  - [ ] **Fallback to the TLE:** a debris object with no `periodMin` and the ISS TLE line 2 `'2 25544  51.6304 179.5108 0007349  93.6267 266.5563 15.49706978598087'` (period 92.92 min) and `nowAltitudeKm: 420` shows `'Speed 27,600 km/h'` (27,590 rounded).
-  - [ ] `cardPeriodMin({ periodMin: 91.5, line2: <ISS line 2> })` is `91.5` (the catalogue wins).
-  - [ ] `cardPeriodMin({ line2: <ISS line 2> })` is `92.9208` (within 0.001).
-  - [ ] `cardPeriodMin({})` and `cardPeriodMin({ line2: 'garbage' })` are `null`, and such a card has no line starting with `Speed`.
+  - [x] STARLINK-1008 with `periodMin: 91.5, nowAltitudeKm: 352` gives the lines `…`, `'Altitude 350 to 356 km · Now 352 km'`, `'Speed 27,700 km/h'`, `'Orbits every 91.5 min · Inclination 53.1°'` (speed now on its own line, after the altitude line).
+  - [x] **Fallback to the TLE:** a debris object with no `periodMin` and the ISS TLE line 2 `'2 25544  51.6304 179.5108 0007349  93.6267 266.5563 15.49706978598087'` (period 92.92 min) and `nowAltitudeKm: 420` shows `'Speed 27,600 km/h'` (27,590 rounded).
+  - [x] `cardPeriodMin({ periodMin: 91.5, line2: <ISS line 2> })` is `91.5` (the catalogue wins).
+  - [x] `cardPeriodMin({ line2: <ISS line 2> })` is `92.9208` (within 0.001).
+  - [x] `cardPeriodMin({})` and `cardPeriodMin({ line2: 'garbage' })` are `null`, and such a card has no line starting with `Speed`.
 - **Red first:** the STARLINK layout case and the TLE fallback case.
 - **Visual check:** hover a Starlink, a GPS satellite, a rocket stage and a debris piece.
 
@@ -59,3 +59,7 @@ As a visitor hovering dots around the Earth, I want to see how fast each satelli
 ## Open questions and dependencies
 - Decided (2026-12-06): speed on its own labelled line, with a fallback so every object gets one. The fallback uses the object's own orbit data (TLE), which gives the same speed as its live positions without extra work per frame.
 - Depends on F026 (card layout, `orbitalSpeedKmh`) and F028 (`periodFromTle`).
+
+## Implementation notes (2026-12-08)
+- Checked in headless Chrome with live data: a debris piece (26,800 km/h at 884 km), a rocket stage (26,600 km/h at 968 km), a satellite (27,200 km/h at 626 km) and a dead satellite (26,900 km/h at 795 km) all have the line.
+- Still to check by eye: a Starlink and a GPS satellite, and the one line taller card near the window edges.

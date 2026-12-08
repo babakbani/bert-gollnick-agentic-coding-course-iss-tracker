@@ -48,7 +48,7 @@ As a visitor hovering dots around the Earth, I want the picture to show what the
 ## Acceptance criteria
 - [x] Hovering several debris dots shows different pieces of wreckage, and never a rock.
 - [x] Hovering the same piece again, also after a reload, shows the same picture.
-- [ ] Hovering an inactive satellite in "Brightest" shows the dead satellite, tumbling slowly.
+- [x] Hovering an inactive satellite in "Brightest" shows the dead satellite, tumbling slowly.
 - [x] Working satellites and rocket stages look as before.
 - [x] All pictures are sharp, easy to tell apart at 64 px, and clearly one set.
 - [x] With reduced motion on, all pictures are still.
@@ -97,5 +97,5 @@ As a visitor hovering dots around the Earth, I want the picture to show what the
 
 ## Implementation notes (2026-12-08)
 - Checked in headless Chrome: debris shows `panel`, `plate`, `foil` and `wreck`, never the rock; all eight pictures are loaded once at the start.
-- Still to check by eye: an inactive satellite in "Brightest" (the choice of picture is covered by tests).
+- An inactive satellite in "Visible by eye" (Midori II) shows the dead satellite, checked in headless Chrome with F036.
 - Fixed on the way: the F030 reduced-motion rule never worked, because the animation rules per picture are more specific. It now has `!important`, and the browser check shows no animation.

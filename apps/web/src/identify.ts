@@ -1,5 +1,6 @@
 // Turns catalogue codes into readable hover-card text (F017). Pure, no DOM.
 import { debrisSource } from './debrisSources';
+import { periodFromTle } from './orbit/simIss';
 
 const OPERATORS: [prefix: string, operator: string][] = [
   ['STARLINK', 'SpaceX'],
@@ -125,14 +126,20 @@ export interface CardInput {
   inclinationDeg?: number | null;
   rcsM2?: number | null;
   periodMin?: number | null;
+  /** Second line of the object's orbit data (TLE), for its period when the catalogue has none (F036). */
+  line2?: string;
   /** Altitude right now, from the drawn position (F021). */
   nowAltitudeKm?: number | null;
 }
 
-/** One fact per line (F026): name, who, what for, status and launch, orbit, orbit details, origin. */
+/** Minutes per orbit: from the catalogue, else from the object's own orbit data (F036). */
+export const cardPeriodMin = (o: CardInput): number | null => o.periodMin ?? (o.line2 ? periodFromTle(o.line2) : null);
+
+/** One fact per line (F026, F036): name, who, what for, status and launch, altitude, speed, orbit details, origin. */
 export function cardLines(o: CardInput): string[] {
   const join = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
   const isObject = o.type === 'R/B' || o.type === 'DEB'; // never "active": no status words
+  const period = cardPeriodMin(o);
   const launched = o.launchDate ? formatDate(o.launchDate) : null;
   const what = purposeFor(o.name, o.type) ?? (o.type && o.type !== 'PAY' ? typeLabel(o.type) : null);
   const lines = [
@@ -143,8 +150,8 @@ export function cardLines(o: CardInput): string[] {
     join([
       o.perigeeKm != null && o.apogeeKm != null ? `Altitude ${Math.round(o.perigeeKm)} to ${Math.round(o.apogeeKm)} km` : null,
       o.nowAltitudeKm != null ? `Now ${WHOLE.format(o.nowAltitudeKm)} km` : null,
-      o.periodMin != null ? `${WHOLE.format(Math.round(orbitalSpeedKmh(o.periodMin, o.nowAltitudeKm) / 100) * 100)} km/h` : null,
     ]),
+    period != null ? `Speed ${WHOLE.format(Math.round(orbitalSpeedKmh(period, o.nowAltitudeKm) / 100) * 100)} km/h` : null,
     join([
       o.periodMin != null ? `Orbits every ${o.periodMin.toFixed(1)} min` : null,
       o.inclinationDeg != null ? `Inclination ${o.inclinationDeg.toFixed(1)}°` : null,
