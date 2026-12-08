@@ -98,6 +98,7 @@ Each feature has a spec in [`ai_docs/features/`](ai_docs/features/) and was buil
 | F039 | Debris pictures | The hover card shows satellite wreckage instead of a rock, and a tumbling dead satellite for ones that no longer work | Own pixel art from `scripts/make-card-icons.py`; picked by status, radar size and catalogue number |
 | F040 | Earth skin | Turn the Earth picture off to see the blue wireframe globe the project started with; always on when the app starts | Second three.js mesh, see-through, switched by visibility |
 | F041 | Smooth trail | While time is sped up, the trail is one continuous line that always ends at the ISS | Marker, trail and predicted orbit from one calculation per frame |
+| F042 | Smooth follow | `F` glides from the current view to the ISS and keeps following it, instead of jumping | Each frame turns part of the remaining way to the moving ISS, around the Earth's axis |
 
 Debris, Satellites and Sky start off; turn them on in the toolbar.
 
@@ -409,7 +410,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 333 web tests and 45 API tests now (40 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 340 web tests and 45 API tests now (41 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.

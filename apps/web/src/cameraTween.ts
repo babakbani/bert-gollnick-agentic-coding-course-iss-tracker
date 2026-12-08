@@ -74,3 +74,23 @@ export function tweenFrame(start: View, end: View, duration: number, elapsed: nu
     done: false,
   };
 }
+
+// ---- gliding to a goal that moves, such as the follow view (F042) ----
+
+/** The part of the way still left that one frame covers, going from progress `before` to `now`. */
+export const glideFraction = (before: number, now: number): number =>
+  before >= 1 || now >= 1 ? 1 : (now - before) / (1 - before);
+
+/**
+ * Turn a direction part of the way to another: latitude evenly, longitude the short way around.
+ * Unlike the great circle of slerpDirection it never crosses a pole, where the view would spin.
+ */
+export function turnTowards(from: Vec3, to: Vec3, fraction: number): Vec3 {
+  const lat = (v: Vec3) => Math.atan2(v[1], Math.hypot(v[0], v[2]));
+  const lon = (v: Vec3) => Math.atan2(-v[2], v[0]);
+  const turn = lon(to) - lon(from);
+  const short = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const a = lat(from) + (lat(to) - lat(from)) * fraction;
+  const o = lon(from) + short * fraction;
+  return [Math.cos(a) * Math.cos(o), Math.sin(a), -Math.cos(a) * Math.sin(o)];
+}

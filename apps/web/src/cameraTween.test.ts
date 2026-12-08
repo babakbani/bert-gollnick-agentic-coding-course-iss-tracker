@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { easeInOut } from './interpolate';
-import { lerpDistanceLog, resetDuration, slerpDirection, tweenFrame, type View } from './cameraTween';
+import { angleBetween, glideFraction, lerpDistanceLog, resetDuration, slerpDirection, turnTowards, tweenFrame, type Vec3, type View } from './cameraTween';
 
 const close = (a: number[], b: number[], eps = 1e-4) => a.forEach((v, i) => expect(Math.abs(v - b[i]!)).toBeLessThan(eps));
 
@@ -63,5 +63,57 @@ describe('tweenFrame (F022)', () => {
     expect(f.distance).toBe(4.123);
     expect(f.target).toEqual([0, 0, 0]);
     expect(f.done).toBe(true);
+  });
+});
+
+describe('glideFraction (F042)', () => {
+  it('is the part of the remaining way that this frame covers', () => {
+    expect(glideFraction(0, 0.5)).toBeCloseTo(0.5, 9);
+    expect(glideFraction(0.5, 0.75)).toBeCloseTo(0.5, 9);
+    expect(glideFraction(0.3, 0.3)).toBe(0);
+  });
+  it('covers everything that is left at the end', () => {
+    expect(glideFraction(0.9, 1)).toBe(1);
+    expect(glideFraction(1, 1)).toBe(1);
+  });
+});
+
+describe('turnTowards (F042)', () => {
+  it('turns part of the way', () => {
+    close(turnTowards([1, 0, 0], [0, 0, -1], 0.5), [0.7071, 0, -0.7071]);
+    close(turnTowards([1, 0, 0], [0, 0, -1], 0), [1, 0, 0]);
+    close(turnTowards([1, 0, 0], [0, 0, -1], 1), [0, 0, -1]);
+  });
+  it('goes around the axis, not over the pole', () => {
+    expect(turnTowards([0.7071, 0.7071, 0], [-0.7071, 0.7071, 0], 0.5)[1]).toBeCloseTo(0.7071, 4);
+  });
+  it('takes the short way across the date line', () => {
+    close(turnTowards([-0.9848, 0, -0.1736], [-0.9848, 0, 0.1736], 0.5), [-1, 0, 0]);
+  });
+  it('gives usable directions from straight above the pole', () => {
+    for (const t of [0, 0.25, 0.5, 1]) {
+      expect(Math.hypot(...turnTowards([0, 1, 0], [1, 0, 0], t))).toBeCloseTo(1, 9);
+    }
+  });
+  it('regression: glides to a goal that moves as fast as the ISS at 600x, without a jump', () => {
+    const rad = Math.PI / 180;
+    const at = (lat: number, lon: number): Vec3 => [
+      Math.cos(lat * rad) * Math.cos(lon * rad), Math.sin(lat * rad), -Math.cos(lat * rad) * Math.sin(lon * rad),
+    ];
+    let dir = at(14, 0);
+    let goal = at(20, 170);
+    let p = 0;
+    const turned: number[] = [];
+    for (let i = 1; i <= 120; i++) {
+      goal = at(20, 170 + (39 * i) / 60);
+      const next = easeInOut(i / 120);
+      const to = turnTowards(dir, goal, glideFraction(p, next));
+      turned.push(angleBetween(dir, to) / rad);
+      dir = to;
+      p = next;
+    }
+    expect(turned[0]).toBeLessThan(0.1);
+    expect(Math.max(...turned)).toBeLessThan(3.5);
+    close(dir, goal, 1e-9);
   });
 });

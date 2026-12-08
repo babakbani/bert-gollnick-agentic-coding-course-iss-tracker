@@ -42,7 +42,7 @@ import { createObjectPoints } from './scene/objectPoints';
 import { dotSizeFor } from './scene/debrisSize';
 import { createAltitudeRings } from './scene/altitudeRings';
 import { createTimeZones } from './scene/timeZones';
-import { angleBetween, resetDuration, tweenFrame, type Vec3, type View } from './cameraTween';
+import { angleBetween, glideFraction, resetDuration, turnTowards, tweenFrame, type Vec3, type View } from './cameraTween';
 import { CHASE_DEFAULTS, chasePose, FOLLOW_TILT_DEG, followDirection, LOCK_PITCH_DEG, travelDirection } from './orbit/chaseCamera';
 import { ringsFor } from './orbit/altitudeRings';
 import { altitudeFromDisplayRadius } from './orbit/displayRadius';
@@ -237,6 +237,36 @@ function frameCamera() {
   camera.position.set(x, y, z).setLength(defaultCameraDistance(camera.aspect));
 }
 frameCamera();
+// ---- follow mode (F008) starts with a glide from the current view (F042) ----
+let glide: 'start' | { t0: number; duration: number; progress: number } | null = null; // 'start': at the next frame with an ISS position
+function setFollowing(on: boolean) {
+  following = on;
+  if (glide) controls.enableDamping = true;
+  glide = on && !reducedMotion() ? 'start' : null;
+}
+/** Move the camera to the follow direction: gliding at first, then exactly on it. */
+function followStep(goal: Vec3, now: number) {
+  const offset = camera.position.clone().sub(controls.target);
+  const distance = offset.length();
+  const from = offset.normalize().toArray() as Vec3;
+  if (glide === 'start') {
+    const duration = resetDuration(angleBetween(from, goal), distance, distance);
+    glide = duration > 0 ? { t0: now, duration, progress: 0 } : null;
+    if (glide) controls.enableDamping = false; // leftover drag momentum must not pull the camera away
+  }
+  let fraction = 1;
+  if (glide) {
+    const progress = easeInOut((now - glide.t0) / 1000 / glide.duration);
+    fraction = glideFraction(glide.progress, progress);
+    glide.progress = progress;
+    if (progress >= 1) {
+      glide = null;
+      controls.enableDamping = true;
+    }
+  }
+  controls.target.multiplyScalar(1 - fraction); // back to the Earth's centre
+  camera.position.fromArray(fraction < 1 ? turnTowards(from, goal, fraction) : goal).multiplyScalar(distance).add(controls.target);
+}
 // ---- animated reset (F022): glide back to the start view instead of jumping ----
 let tween: { start: View; end: View; duration: number; t0: number } | null = null;
 function stopTween() {
@@ -275,7 +305,7 @@ view.onFrame(() => {
 
 controls.addEventListener('start', () => {
   stopTween(); // a drag, wheel or pinch hands control back at once (F022)
-  following = false; // any manual drag ends follow mode
+  setFollowing(false); // any manual drag ends follow mode
   cameraMoved = true;
   spinBlocked = true;
 });
@@ -308,13 +338,13 @@ const cameraTarget = {
   toggleFollow: () => {
     setLocked(false);
     stopTween();
-    following = !following;
+    setFollowing(!following);
     followDir.set(0, 0, 0); // pick a fresh tilted direction (F033)
     spinBlocked = true;
   },
   reset: () => {
     setLocked(false);
-    following = false;
+    setFollowing(false);
     cameraMoved = false;
     startReset(); // animated (F022); jumps when already there or with reduced motion
   },
@@ -371,14 +401,12 @@ view.onFrame((now) => {
     spacewalk.update(pose.astronaut, tetherPoints(v, pose.control, pose.astronaut, TETHER_SEGMENTS));
   }
   if (following) {
-    const dist = camera.position.distanceTo(controls.target);
-    controls.target.set(0, 0, 0);
     // Tilted out of the orbit plane so the trail curves (F033); keep the last good direction.
     const travel = travelDir();
     const dir = travel ? followDirection(marker.position.toArray() as Vec3, travel, FOLLOW_TILT_DEG) : null;
     if (dir) followDir.fromArray(dir);
     else if (followDir.lengthSq() === 0) followDir.copy(marker.position).normalize(); // straight above until there is motion
-    camera.position.copy(followDir).multiplyScalar(dist);
+    followStep(followDir.toArray() as Vec3, now);
   }
   if (locked) rideAlong();
   prevMarker.copy(marker.position);
@@ -398,7 +426,7 @@ function setLocked(on: boolean) {
   lastPose = null;
   if (on) {
     stopTween();
-    following = false;
+    setFollowing(false);
     cameraMoved = true;
     spinBlocked = true;
   } else {
