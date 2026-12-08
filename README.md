@@ -133,21 +133,25 @@ To run the typecheck and all tests, with or without Docker:
 
 Debris, Satellites, Sky, Altitude and Time zones start off; turn them on in the toolbar. Your choices are remembered, except Earth skin, which is always on at the start.
 
-**Screenshots** (click to enlarge):
+**Screenshots** (click to enlarge), from the bare wireframe to everything in orbit:
 
 <p>
-<a href="docs/images/screenshots/iss-tracker-debris-colours.jpg"><img src="docs/images/screenshots/iss-tracker-debris-colours.jpg" alt="All debris around the Earth, with the debris menu open: Fengyun 1C in coral, Cosmos 2251 in pink, Iridium 33 in green and Cosmos 1408 in violet" width="49%"></a>
-<a href="docs/images/screenshots/iss-tracker-satellite-colours.jpg"><img src="docs/images/screenshots/iss-tracker-satellite-colours.jpg" alt="All active satellites around the Earth, with the satellite menu open: a dense grey-white Starlink shell, cyan OneWeb, yellow GPS and blue for all others" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-wireframe-globe.jpg"><img src="docs/images/screenshots/iss-tracker-wireframe-globe.jpg" alt="Earth skin off: a blue wireframe globe with only the ISS beside it" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-earth-skin.jpg"><img src="docs/images/screenshots/iss-tracker-earth-skin.jpg" alt="Earth skin on and Day/night off: an evenly lit Earth showing Africa and Europe, with the ISS, its orange trail and the dashed predicted orbit" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-day-night.jpg"><img src="docs/images/screenshots/iss-tracker-day-night.jpg" alt="Day/night on: the Sun lights Africa while the edges of the globe are darker, with the ISS, its trail and the predicted orbit" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-time-zones.jpg"><img src="docs/images/screenshots/iss-tracker-time-zones.jpg" alt="Time zones on: real time zone borders across the Atlantic, Africa and Europe, each with its UTC offset and local time" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-debris-clouds.jpg"><img src="docs/images/screenshots/iss-tracker-debris-clouds.jpg" alt="Debris on: about 2,700 pieces around the Earth in coral, pink, green and violet, one colour per cloud. A notice says the last known ISS position is shown" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-all-satellites.jpg"><img src="docs/images/screenshots/iss-tracker-all-satellites.jpg" alt="Debris and all active satellites: a dense grey-white Starlink shell, cyan OneWeb further out, and a line of blue geostationary satellites" width="49%"></a>
+<a href="docs/images/screenshots/iss-tracker-altitude-rings.jpg"><img src="docs/images/screenshots/iss-tracker-altitude-rings.jpg" alt="Altitude on: rings around the Earth at the ISS height of 417 km, at 800 km and at 2,000 km" width="49%"></a>
 <a href="docs/images/screenshots/iss-tracker-new-iss-icon.jpg"><img src="docs/images/screenshots/iss-tracker-new-iss-icon.jpg" alt="Lock view (L) with the new ISS icon: rows of narrow dark and orange solar panels, the tethered astronaut, and the Earth passing beneath" width="49%"></a>
-<a href="docs/images/screenshots/iss-tracker-wireframe.jpg"><img src="docs/images/screenshots/iss-tracker-wireframe.jpg" alt="Earth skin turned off: a blue wireframe globe with the ISS and its predicted orbit" width="49%"></a>
 </p>
+
+**Other views.** These were taken earlier and still show the first ISS icon and blue satellites, like the animation at the top:
+
 <p>
-<a href="docs/images/screenshots/iss-tracker-main.jpg"><img src="docs/images/screenshots/iss-tracker-main.jpg" alt="Main view: North America under the ISS, surrounded by satellites and debris, with time zone borders and local times, altitude rings at 800 km and the ISS height, and the info strip along the bottom" width="49%"></a>
 <a href="docs/images/screenshots/iss-tracker-hover-card.jpg"><img src="docs/images/screenshots/iss-tracker-hover-card.jpg" alt="Hover card for the satellite ONEWEB-0254: a pixel-art satellite picture, operator OneWeb (Eutelsat), United Kingdom, purpose Communications (internet), active since 1 Jul 2021, altitude, speed, orbit period and inclination, on a dark readable background" width="49%"></a>
 <a href="docs/images/screenshots/iss-tracker-time-speedup.jpg"><img src="docs/images/screenshots/iss-tracker-time-speedup.jpg" alt="Time running at 60x: Asia and Australia under the ISS, local times in each time zone, the speed buttons 1x, 60x, 600x, 3600x and Live at the bottom right, and Simulated time in the info strip" width="49%"></a>
 <a href="docs/images/screenshots/iss-tracker-lock-view.jpg"><img src="docs/images/screenshots/iss-tracker-lock-view.jpg" alt="Lock view (L): the camera rides behind and above the ISS, which stays still in the middle while the Earth's curved horizon and the satellite shell pass beneath it" width="49%"></a>
-</p>
-<p>
 <a href="docs/images/screenshots/iss-tracker-follow-view.jpg"><img src="docs/images/screenshots/iss-tracker-follow-view.jpg" alt="Follow view (F), tilted 30 degrees: the ISS over the South Pacific at night, its orange trail curving around the Earth, with time zone borders and the satellite shell" width="49%"></a>
 <a href="docs/images/screenshots/iss-tracker-orbit-over-asia.jpg"><img src="docs/images/screenshots/iss-tracker-orbit-over-asia.jpg" alt="Orbit over Asia at 60x: the ISS over the western Pacific at dusk, its orange trail curving under the Earth, with time zone borders, the night side and the satellite shell" width="49%"></a>
 </p>
@@ -155,7 +159,7 @@ Debris, Satellites, Sky, Altitude and Time zones start off; turn them on in the 
 <a href="docs/images/screenshots/iss-tracker-phone.jpg"><img src="docs/images/screenshots/iss-tracker-phone.jpg" alt="Phone layout: South America and Antarctica under the ISS with time zones, the speed buttons above a two-row info panel, and a note that heavy layers start off on small screens" width="24%"></a>
 </p>
 
-The animation at the top and the older screenshots still show the first ISS icon and blue satellites; the first four screenshots show the current look. Some were taken in the old follow mode, which looked straight down on the ISS, so its orbit was seen edge-on as a straight line. Since F033 the follow view is tilted 30 degrees and the orbit curves.
+Some were taken in the old follow mode, which looked straight down on the ISS, so its orbit was seen edge-on as a straight line. Since F033 the follow view is tilted 30 degrees and the orbit curves.
 
 ## Controls
 
