@@ -1,9 +1,9 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { parseSatcatCsv, parseTleGroup, SATCAT_URL, SATELLITE_GROUPS, gpUrl } from '../src/satellites.ts';
+import { createSatelliteService, parseSatcatCsv, parseTleGroup, SATCAT_URL, SATELLITE_GROUPS, gpUrl, startWarming } from '../src/satellites.ts';
 import { openSatDb } from '../src/satDb.ts';
 import { fakeClock, fakeFetch, fixture, startApp, type FakeReply } from './helpers.ts';
 
@@ -212,5 +212,126 @@ describe('satcat orbital period (F026)', () => {
     db.saveSatcat(parseSatcatCsv(SATCAT).values(), 1);
     db.saveGroup('iridium-33-debris', parseTleGroup(DEBRIS_TLE), 1);
     expect(db.loadGroups(['iridium-33-debris']).find((o) => o.noradId === 24946)!.periodMin).toBe(100.33);
+  });
+});
+
+describe('cache warming (F048)', () => {
+  const GROUPS = ['visual', 'gps-ops', 'oneweb', 'starlink', 'active',
+    'fengyun-1c-debris', 'cosmos-2251-debris', 'iridium-33-debris', 'cosmos-1408-debris'];
+
+  /** Every group answers with the three debris records; SATCAT with the sample catalogue. */
+  function upstream(opts: { fail?: (url: string) => boolean; delayMs?: number } = {}) {
+    return fakeFetch((url): FakeReply => {
+      if (opts.fail?.(url)) return { error: new TypeError('fetch failed') };
+      if (url === SATCAT_URL) return { body: SATCAT, delayMs: opts.delayMs };
+      if (url.includes('GROUP=')) return { body: DEBRIS_TLE, delayMs: opts.delayMs };
+      return { status: 404 };
+    });
+  }
+
+  function service(fetchFn: ReturnType<typeof upstream>, clock = fakeClock(), onError = vi.fn()) {
+    const db = openSatDb(':memory:');
+    return { db, clock, onError, svc: createSatelliteService({ db: () => db, fetchFn, now: clock.now, onError }) };
+  }
+
+  const urls = (fetchFn: ReturnType<typeof upstream>) => fetchFn.mock.calls.map((c) => String(c[0]));
+
+  it('downloads SATCAT and all 9 CelesTrak groups once on an empty database', async () => {
+    const fetchFn = upstream();
+    const { svc } = service(fetchFn);
+    await svc.warm();
+    expect(fetchFn).toHaveBeenCalledTimes(10);
+    expect(urls(fetchFn).filter((u) => u === SATCAT_URL)).toHaveLength(1);
+    for (const g of GROUPS) expect(urls(fetchFn).filter((u) => u === gpUrl(g))).toHaveLength(1);
+  });
+
+  it('serves a warmed group without another upstream call', async () => {
+    const fetchFn = upstream();
+    const { db, clock, svc } = service(fetchFn);
+    await svc.warm();
+    const app = await startApp({ fetchFn, now: clock.now, db, satellites: svc });
+    try {
+      const body = await (await app.get('/api/satellites?group=debris')).json();
+      expect(body.count).toBe(3);
+      expect(fetchFn).toHaveBeenCalledTimes(10);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('downloads nothing while fresh, the groups after 2 hours and SATCAT after 24 hours', async () => {
+    const fetchFn = upstream();
+    const { clock, svc } = service(fetchFn);
+    await svc.warm();
+    clock.advance(HOUR);
+    await svc.warm();
+    expect(fetchFn).toHaveBeenCalledTimes(10);
+    clock.advance(HOUR);
+    await svc.warm();
+    expect(fetchFn).toHaveBeenCalledTimes(19);
+    expect(urls(fetchFn).filter((u) => u === SATCAT_URL)).toHaveLength(1);
+    clock.advance(22 * HOUR);
+    await svc.warm();
+    expect(fetchFn).toHaveBeenCalledTimes(29);
+    expect(urls(fetchFn).filter((u) => u === SATCAT_URL)).toHaveLength(2);
+  });
+
+  it('downloads one source at a time', async () => {
+    let inFlight = 0;
+    let most = 0;
+    const inner = upstream({ delayMs: 10 });
+    const fetchFn = vi.fn(async (input: string | URL | Request) => {
+      inFlight++;
+      most = Math.max(most, inFlight);
+      try { return await inner(input); } finally { inFlight--; }
+    });
+    const db = openSatDb(':memory:');
+    await createSatelliteService({ db: () => db, fetchFn, now: fakeClock().now }).warm();
+    expect(fetchFn).toHaveBeenCalledTimes(10);
+    expect(most).toBe(1);
+  });
+
+  it('shares a download with a request for the same group', async () => {
+    const fetchFn = upstream({ delayMs: 5 });
+    const { svc } = service(fetchFn);
+    const warming = svc.warm();
+    const result = await svc.get('debris');
+    await warming;
+    expect(result.objects).toHaveLength(3);
+    expect(urls(fetchFn).filter((u) => u === gpUrl('iridium-33-debris'))).toHaveLength(1);
+    expect(urls(fetchFn).filter((u) => u === SATCAT_URL)).toHaveLength(1);
+  });
+
+  it('keeps going when one group fails, keeps its stored copy, and tries it again next time', async () => {
+    let starlinkDown = false;
+    const fetchFn = upstream({ fail: (u) => starlinkDown && u === gpUrl('starlink') });
+    const { db, clock, onError, svc } = service(fetchFn);
+    await svc.warm();
+    expect(db.loadGroups(['starlink'])).toHaveLength(3);
+    starlinkDown = true;
+    clock.advance(2 * HOUR);
+    await svc.warm();
+    expect(fetchFn).toHaveBeenCalledTimes(19); // all 9 groups were tried, SATCAT still fresh
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(db.loadGroups(['starlink'])).toHaveLength(3);
+    starlinkDown = false;
+    await svc.warm();
+    expect(urls(fetchFn).slice(19)).toEqual([gpUrl('starlink')]);
+  });
+
+  it('startWarming warms at once, then every 5 minutes, and stop() clears the timer', async () => {
+    const warm = vi.fn(async () => {});
+    const handle = { unref: vi.fn() };
+    const setIntervalFn = vi.fn(() => handle);
+    const clearIntervalFn = vi.fn();
+    const warmer = startWarming({ warm }, { setInterval: setIntervalFn, clearInterval: clearIntervalFn });
+    expect(warm).toHaveBeenCalledTimes(1);
+    expect(setIntervalFn).toHaveBeenCalledTimes(1);
+    const [callback, ms] = setIntervalFn.mock.calls[0] as unknown as [() => void, number];
+    expect(ms).toBe(300000);
+    callback();
+    expect(warm).toHaveBeenCalledTimes(2);
+    warmer.stop();
+    expect(clearIntervalFn).toHaveBeenCalledWith(handle);
   });
 });

@@ -4,17 +4,19 @@ import { ISS_TTL_MS, loadIss } from './iss.ts';
 import { loadTle, TLE_TTL_MS } from './tle.ts';
 import { ASTROS_TTL_MS, loadAstros } from './astros.ts';
 import { openSatDb, type SatDb } from './satDb.ts';
-import { createSatelliteService, GroupUnavailableError, SATELLITE_GROUPS } from './satellites.ts';
+import { createSatelliteService, GroupUnavailableError, SATELLITE_GROUPS, type SatelliteService } from './satellites.ts';
 
 export interface AppDeps {
   fetchFn?: FetchFn;
   now?: () => number;
   /** Satellite database; opened lazily from SAT_DB_PATH when not given. */
   db?: SatDb;
+  /** Satellite service shared with the background warmer (F048); created here when not given. */
+  satellites?: SatelliteService;
 }
 
 /** Build the Express app without listening, so tests can start it on a random port. */
-export function createApp({ fetchFn = fetch, now = Date.now, db }: AppDeps = {}): Express {
+export function createApp({ fetchFn = fetch, now = Date.now, db, satellites: shared }: AppDeps = {}): Express {
   const app = express();
   const logFailure = (what: string) => (err: unknown) =>
     console.warn(`${what} refresh failed: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`);
@@ -42,7 +44,7 @@ export function createApp({ fetchFn = fetch, now = Date.now, db }: AppDeps = {})
   app.get('/api/astros', (_req, res) => send(res, astros.get, 'People in space list'));
 
   let satDb = db;
-  const satellites = createSatelliteService({
+  const satellites = shared ?? createSatelliteService({
     db: () => (satDb ??= openSatDb(process.env.SAT_DB_PATH ?? '/data/satellites.db')),
     fetchFn,
     now,

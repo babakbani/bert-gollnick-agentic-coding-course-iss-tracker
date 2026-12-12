@@ -70,7 +70,7 @@ The course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md), original in `inp
 
 ### 3. Write a spec for every feature with `/create-feature`
 
-`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions come to me, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F047 came from my own ideas and from bugs I found along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures, debris and satellite colours, Earth skin, a new ISS icon, debris dropping in, a graphics menu with atmosphere and city lights, smooth motion at high speed). Bug fixes get a spec too, for example F041 (trail moving in spurts) and F043 (gray line in the Pacific).
+`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions come to me, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F048 came from my own ideas and from bugs I found along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures, debris and satellite colours, Earth skin, a new ISS icon, debris dropping in, a graphics menu with atmosphere and city lights, smooth motion at high speed, instant debris and satellites). Bug fixes get a spec too, for example F041 (trail moving in spurts) and F043 (gray line in the Pacific).
 
 ### 4. Design the look with Claude Design
 
@@ -93,7 +93,7 @@ I picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.html
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-I iterated with Claude until everything passed: 406 web tests and 45 API tests now (47 features). Some examples of what the tests caught or pinned down:
+I iterated with Claude until everything passed: 406 web tests and 52 API tests now (48 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** I had Claude break the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
@@ -153,7 +153,7 @@ Open **http://localhost:8081**. To stop it:
 ```
 
 - **Different port:** copy `.env.example` to `.env` and set `WEB_PORT` (default 8081).
-- **First start:** the Docker build runs the typecheck and all unit tests, so a failing test stops the build. The first time you turn on Debris or Satellites, the API downloads the data from CelesTrak (a few seconds); after that it is stored in SQLite on the `iss-tracker-sat-data` Docker volume and survives restarts.
+- **First start:** the Docker build runs the typecheck and all unit tests, so a failing test stops the build. When the API starts, it downloads the debris and satellite data from CelesTrak in the background (about a minute the very first time), so turning on Debris or Satellites is instant (F048). The data is stored in SQLite on the `iss-tracker-sat-data` Docker volume and survives restarts.
 - **Logs:** `docker compose logs -f api` shows any upstream failures.
 - **Names in Docker Desktop:** the group is `iss-tracker`, with the containers `iss-tracker-web-frontend` (Web Front-end) and `iss-tracker-backend-api` (Back-end & API), and the volume `iss-tracker-sat-data`. Only one copy of the app can run at a time.
 - **Upgrading from before these names:** run `./scripts/down.sh` on the old version first, so the old containers do not linger. The old cache volume can then be removed with `docker volume rm bert-gollnick-agentic-coding-course-iss-tracker_sat-data`; the new one fills itself on first use.
@@ -205,10 +205,10 @@ To run the typecheck and all tests, with or without Docker:
 | Satellites | GPS | Yellow |
 | Satellites | All others | Blue |
 
-**All 47 features:** each has a spec in [`ai_docs/features/`](ai_docs/features/) and was built test-first.
+**All 48 features:** each has a spec in [`ai_docs/features/`](ai_docs/features/) and was built test-first.
 
 <details>
-<summary>Show the full feature table (F001 to F047)</summary>
+<summary>Show the full feature table (F001 to F048)</summary>
 
 | | Feature | What you get | Data and tech |
 |---|---|---|---|
@@ -259,6 +259,7 @@ To run the typecheck and all tests, with or without Docker:
 | F045 | Debris drops in | Turning on Debris makes the pieces rain in from space, bounce three times and settle in about 3 seconds; choosing another cloud switches in place | Bounce formula per piece, positions changed in place every frame; skipped with reduced motion |
 | F046 | Graphics menu | Basic, Atmosphere or Full: a thin glowing atmosphere at the Earth's edge, a soft orange twilight band, and city lights on the night side | Custom GLSL: a shell shader for the glow and `onBeforeCompile` additions to the Earth's material; NASA Black Marble 2016 night picture, loaded only for Full |
 | F047 | Smooth motion | At 60x, 600x and 3600x the Sun, Moon, planets, lighting, satellites and debris glide instead of jumping | Sky and Sun updated every frame while sped up; the worker computes keyframes ahead and a vertex shader blends each dot between two of them along its curve |
+| F048 | Instant debris and satellites | Turning on Debris or Satellites shows the dots at once, even right after a fresh start | The API downloads all nine CelesTrak groups and the catalogue in the background at start-up and as soon as a copy is 2 hours old, one at a time, within CelesTrak's limits |
 
 </details>
 
@@ -372,7 +373,7 @@ The browser asks only our own server; the Express API fetches from the outside s
 |---|---|---|---|---|---|---|
 | ISS position, altitude, speed, sunlight | [wheretheiss.at](https://wheretheiss.at/w/developer) `/v1/satellites/25544` | HTTPS, JSON | Every 5 s | At most every 5 s (15 s timeout, one retry) | None | Free; rate limit 350 requests per 5 minutes, we use at most 60 |
 | ISS orbital elements (TLE) | [CelesTrak](https://celestrak.org/) GP, `CATNR=25544` | HTTPS, TLE text | Every 30 min | At most every 2 h | None | Free; CelesTrak asks for each data set to be downloaded no more than once every 2 hours |
-| Satellite and debris orbits | CelesTrak GP groups | HTTPS, TLE text | When a layer is turned on, then every 2 h | At most every 2 h per group, stored in SQLite | None | Free; same 2-hour guidance |
+| Satellite and debris orbits | CelesTrak GP groups | HTTPS, TLE text | When a layer is turned on, then every 2 h | In the background at start-up and as soon as a copy is 2 h old (checked every 5 min), at most every 2 h per group, stored in SQLite | None | Free; same 2-hour guidance |
 | Satellite catalogue (owner, type, launch, period, radar size) | CelesTrak `satcat.csv` | HTTPS, CSV (about 7 MB) | With the groups above | At most once a day, stored in SQLite | None | Free |
 | People in space | [Open Notify](http://open-notify.org/) `astros.json` | HTTP only, JSON | Every hour | At most every hour | None | Free; HTTP only, which is why it must go through our server (a browser on HTTPS would block it) |
 | Sun, Moon, planets | None (computed in the browser) | Not applicable | Not applicable | Not applicable | None | Free |
@@ -429,7 +430,7 @@ The Debris and Satellites layers need orbital data for up to about 15,800 object
 **Drawbacks:**
 - `node:sqlite` is still marked experimental in Node 22. It works, but Node prints a warning at start-up.
 - One SQLite file suits one API container. Running several API copies behind a load balancer would need a shared database such as Postgres.
-- Refreshing is lazy: data is downloaded only when someone asks and the stored copy is too old. The first request after it expires waits a few seconds for the download. If CelesTrak is down at that moment, the stored copy is served and marked `stale`.
+- The API refreshes in the background (F048): at start-up and as soon as a stored copy is 2 hours old, it downloads all nine groups one after another, about 10 MB every 2 hours while it runs, even if nobody turns the layers on. A request only waits if it arrives in the few minutes between a copy expiring and the next check, or before the very first download has finished. If CelesTrak is down, the stored copy is served and marked `stale`.
 - The data lives on a Docker volume, so it does not exist on Vercel. Debris and Satellites only work in the Docker version.
 
 **Alternatives we did not choose:**
@@ -443,7 +444,7 @@ The Debris and Satellites layers need orbital data for up to about 15,800 object
 |---|---|---|
 | ISS position | Browser every 5 s; API at most every 5 s | Fresh enough that the marker never jumps far. Well inside wheretheiss.at's limit of 350 requests per 5 minutes. The marker glides between readings so the motion looks continuous. |
 | ISS orbit (TLE) | API at most every 2 h; browser every 30 min | TLEs change only a few times a day, and CelesTrak asks for at most one download every 2 hours. |
-| Satellite and debris orbits | At most every 2 h per group | Same CelesTrak guidance. |
+| Satellite and debris orbits | At most every 2 h per group, in the background (F048) | Same CelesTrak guidance. Downloading ahead means turning a layer on never waits for CelesTrak. |
 | Satellite catalogue | Once a day | Owner, type and launch date rarely change, and the file is large. |
 | People in space | Every hour | Crews change every few months, so an hour is plenty. |
 | Dot positions on screen | Worked out once a second in a Web Worker (up to 10 times a second while time is sped up), and blended on the graphics card every frame (F047) | Recalculating 15,800 orbits for every frame (60 times a second) would make the page stutter. Instead the worker works out positions a little ahead (keyframes), and a vertex shader moves each dot between two of them along its curved path, so the dots glide even at 3600x. |

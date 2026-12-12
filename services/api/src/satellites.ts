@@ -4,6 +4,7 @@ import type { SatDb, StoredObject } from './satDb.ts';
 
 export const GP_TTL_MS = 2 * 60 * 60 * 1000; // CelesTrak: each group at most once every 2 hours
 export const SATCAT_TTL_MS = 24 * 60 * 60 * 1000;
+export const WARM_INTERVAL_MS = 5 * 60 * 1000; // F048: how often the background warmer checks
 export const SATCAT_URL = 'https://celestrak.org/pub/satcat.csv';
 export const gpUrl = (group: string) => `https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=tle`;
 
@@ -148,23 +149,55 @@ export function createSatelliteService({ db, fetchFn, now, onError }: {
     return p;
   }
 
+  const refreshSatcat = () =>
+    refresh('satcat', SATCAT_TTL_MS, async () => {
+      db().saveSatcat(parseSatcatCsv(await fetchText(fetchFn, SATCAT_URL, 60_000)).values(), now());
+    });
+  const refreshGroup = (g: string) =>
+    refresh(`gp:${g}`, GP_TTL_MS, async () => {
+      db().saveGroup(g, parseTleGroup(await fetchText(fetchFn, gpUrl(g), 30_000)), now());
+    });
+
   return {
     async get(group: string): Promise<GroupResult> {
       const sources = SATELLITE_GROUPS[group];
       if (!sources) throw new RangeError(`unknown group ${group}`);
-      const results = await Promise.all([
-        refresh('satcat', SATCAT_TTL_MS, async () => {
-          db().saveSatcat(parseSatcatCsv(await fetchText(fetchFn, SATCAT_URL, 60_000)).values(), now());
-        }),
-        ...sources.map((g) =>
-          refresh(`gp:${g}`, GP_TTL_MS, async () => {
-            db().saveGroup(g, parseTleGroup(await fetchText(fetchFn, gpUrl(g), 30_000)), now());
-          }),
-        ),
-      ]);
+      const results = await Promise.all([refreshSatcat(), ...sources.map(refreshGroup)]);
       const times = sources.map((g) => db().lastFetched(`gp:${g}`)).filter((t): t is number => t !== undefined);
       if (times.length === 0) throw new GroupUnavailableError('no stored data');
       return { objects: db().loadGroups(sources), fetchedAt: Math.min(...times), stale: results.includes(false) };
     },
+
+    /**
+     * F048: refresh every source that is missing or out of date, one after another, so a request
+     * finds the data already stored. Failures are reported through onError and tried again next time.
+     */
+    async warm(): Promise<void> {
+      await refreshSatcat();
+      for (const g of new Set(Object.values(SATELLITE_GROUPS).flat())) await refreshGroup(g);
+    },
   };
+}
+
+export type SatelliteService = ReturnType<typeof createSatelliteService>;
+
+export interface WarmTimers {
+  setInterval: (callback: () => void, ms: number) => unknown;
+  clearInterval: (handle: unknown) => void;
+}
+
+const realTimers: WarmTimers = {
+  setInterval: (callback, ms) => setInterval(callback, ms),
+  clearInterval: (handle) => clearInterval(handle as ReturnType<typeof setInterval>),
+};
+
+/** F048: warm the cache now, then every WARM_INTERVAL_MS, in the background. Returns stop(). */
+export function startWarming(service: Pick<SatelliteService, 'warm'>, timers: WarmTimers = realTimers, onError?: (err: unknown) => void) {
+  const run = () => {
+    service.warm().catch((err: unknown) => onError?.(err)); // e.g. the database cannot be opened
+  };
+  run();
+  const handle = timers.setInterval(run, WARM_INTERVAL_MS);
+  (handle as { unref?: () => void } | null)?.unref?.(); // the timer alone never keeps Node running
+  return { stop: () => timers.clearInterval(handle) };
 }
