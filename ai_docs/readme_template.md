@@ -4,7 +4,8 @@ The fixed structure of `README.md`. When the README is updated, keep these secti
 
 ## Rules for the whole README
 
-- **Audience:** someone who finds the repository on GitHub. They should see what the app does in the first screen, run it in the next, and find the details further down.
+- **Audience:** someone who finds the repository on GitHub, often through my portfolio. They should see what the app does in the first screen, how I built it with Claude Code next, and how to run it after that, with the details further down.
+- **Voice:** "How I built this with Claude Code" is written in the first person (I, my): it shows what I am learning about agentic coding. The technical sections can say "we" for the project (me and Claude Code).
 - **Language:** plain English, short sentences, no em dashes (use commas, colons or full stops).
 - **Numbers that go stale:** feature count, test counts, object counts (satellites, debris), file sizes. Check them against the code or a test run before writing them, and update every place they appear (see the checklist at the end).
 - **Images:** every image has alt text that says what is in it, not just its file name. Screenshots live in `docs/images/screenshots/`, other pictures in `docs/images/`. Screenshots are JPEG, the animation is a GIF.
@@ -16,8 +17,15 @@ The fixed structure of `README.md`. When the README is updated, keep these secti
 ### `# ISS Tracker` (title and hero)
 1. **Hero animation:** `docs/images/screenshots/iss-tracker-demo.gif`, with alt text that tells the story of the animation in one or two sentences (see "Hero animation" below).
 2. **What it is:** one paragraph, what the app shows and what you can do with it, and the two parts (`apps/web`, `services/api`) in one sentence.
-3. **How it was built:** one sentence: built during the Agentic Coding course with Claude Code, spec-first and test-driven, linking to the "How we built this with Claude" section.
+3. **How it was built:** one sentence in the first person: I built it with Claude Code during the Agentic Coding course, spec-first and test-driven, linking to the "How I built this with Claude Code" section.
 4. **Contents line:** links to every `##` section, separated by ` · `.
+
+### `## How I built this with Claude Code`
+First section after the title, because the README is part of my portfolio. Written in the first person.
+1. One paragraph on who did what (Claude Code wrote the code; I set the direction, made the decisions and reviewed), and why I built it.
+2. Slide walkthrough thumbnails linking to `docs/iss-tracker-walkthrough.pdf`.
+3. `### The workflow at a glance`: the AI-Sprint diagram, its colour note, how it maps to Scrum and CI/CD, and the practices table per step.
+4. Numbered `###` steps: 1. Set up the project for Claude, 2. Follow a cookbook, 3. Write a spec with `/create-feature`, 4. Design with Claude Design, 5. Build with `/implement-feature` (with current test counts and examples of what tests and eyes caught), 6. Ship (branches, pull requests, merging), 7. Agents and parallel sessions.
 
 ### `## Run it`
 - **You need:** the tools (Docker with Compose, Git).
@@ -48,12 +56,6 @@ Table of input and action: mouse, keys (`F`, `L`, `P`, `R`, arrows, `+`/`-`), ti
 ### `## Decisions and trade-offs`
 One `###` per big decision (SQLite cache, refresh rates, exaggerated altitudes), each with **Why**, **Drawbacks** and, where useful, **Alternatives we did not choose**. Then `### Other decisions`: table of decision, why, trade-off. Add a row when a spec settles a real choice.
 
-### `## How we built this with Claude`
-1. One paragraph on who did what (Claude Code wrote the code; the person set direction and reviewed).
-2. Slide walkthrough thumbnails linking to `docs/iss-tracker-walkthrough.pdf`.
-3. `### The workflow at a glance`: the AI-Sprint diagram, its colour note, how it maps to Scrum and CI/CD, and the practices table per step.
-4. Numbered `###` steps: 1. Set up the project for Claude, 2. Follow a cookbook, 3. Write a spec with `/create-feature`, 4. Design with Claude Design, 5. Build with `/implement-feature` (with current test counts and examples of what tests and eyes caught), 6. Ship (branches, pull requests, merging), 7. Agents and parallel sessions.
-
 ### `## Credits`
 Course, Earth picture, city lights picture, font, icons, time zone borders, each with source and licence. End with "This project is not affiliated with or endorsed by NASA."
 
@@ -64,22 +66,16 @@ Outside reading the README points to (for example Scrum.org on sprints).
 
 `docs/images/screenshots/iss-tracker-demo.gif`, made by `scripts/record-readme-gif.py` (the command is at the top of that file; it needs the app running and the Playwright Docker image). The script fakes the browser clock and captures every frame, so the animation is smooth however slowly the headless browser renders.
 
-**Format:** 800 x 500 pixels (recorded at 1600 x 1000), 12 frames a second, time at 3600x throughout, exactly two turns of the view (47.9 s), so it loops without a visible jump. Aim for under 10 MB.
+**Format:** 720 x 450 pixels at 10 frames a second (recorded at 1600 x 1000, 15 frames a second), 128 colours, time at 3600x throughout, exactly one turn of the view (23.9 s), so it loops without a visible jump. Aim for under 10 MB.
 
-**Storyboard** (keep the script's `STORYBOARD` list and this list in step):
-1. The wireframe globe alone, turning. Nothing else on: no ISS, orbit or spacewalker.
-2. Day/night on, then off again, to show shading on the wireframe.
-3. Orbit on.
-4. ISS on.
-5. Earth skin on at Graphics: Basic, with Day/night off, then on.
-6. Graphics: Atmosphere.
-7. Graphics: Full, with Day/night off, then on, to show the glow and the city lights.
-8. Satellites on, first "Visible by eye" (with the ISS), then "All active".
-9. Debris on (it drops in from space).
-10. Sky on, then Altitude on.
-11. Everything off again in reverse order, ending on the wireframe alone, so the loop closes.
+**Storyboard:** it follows the order the app was built in, and shows only the key steps (keep the script's `STORYBOARD` list and this list in step):
+1. The wireframe sphere alone, turning in front of the stars (the first front end).
+2. ISS on, then Orbit on (the live position and the orbit from the API).
+3. Debris on (it drops in from space), then Satellites on (Visible by eye): the data from CelesTrak.
+4. The three.js layers: Earth skin on at Graphics: Basic, then Graphics: Full (atmosphere glow), then Day/night on (night side and city lights).
+5. Everything off again in reverse order, ending on the wireframe alone, so the loop closes.
 
-When a new visible feature should be in the animation, add it to the storyboard here and in the script, keep the reverse steps matching, and keep the total at exactly two turns.
+Keep it short: a new feature goes in only if it is a key step in the story. Keep the reverse steps matching, and the total at exactly one turn.
 
 ## Checklist when a feature ships
 
