@@ -1,9 +1,11 @@
 """Record the README animation (docs/images/screenshots/iss-tracker-demo.gif) frame by frame.
 
 The browser's clock is faked (Playwright's page.clock), so every frame is exactly 1/FPS seconds of
-app time apart however slowly the headless browser renders. Time runs at 3600x the whole way, so
-the view turns once every 23.93 s; the animation lasts exactly one turn, and it starts and ends
-on the bare wireframe globe, so it loops without a visible jump.
+app time apart however slowly the headless browser renders. Time runs at 600x: slow enough that
+the ISS (one orbit in about 9 s) and the dots glide. While the night side is on, 4 s at 3600x turn
+the Earth about 60 degrees under the city lights, then it slows to 600x again. The animation
+starts and ends on the bare wireframe globe; the view has turned about 130 degrees by the end, so
+the loop jumps a little.
 
 Run with the app up (./scripts/up.sh), from the repository root:
 
@@ -18,6 +20,7 @@ the glow and city lights); then everything off again in reverse order, back to t
 """
 
 import base64
+import datetime
 import os
 import re
 import shutil
@@ -36,8 +39,12 @@ VIEWPORT = {"width": 1600, "height": 1000}
 GIF_WIDTH = 720
 
 SIDEREAL_DAY_S = 86164.0905
-RATE = 3600
-DURATION_S = float(os.environ.get("DURATION_S", SIDEREAL_DAY_S / RATE))  # one full turn of the view: 23.93 s
+RATE = 600
+# UTC time of day the page loads (today's date). The view starts from the same angle on every load
+# and then turns almost in step with the Sun, so this decides where day and night fall in the
+# animation: 17:30 puts the evening line across the Americas, day on the left, night on the right.
+START_UTC = os.environ.get("START_UTC", "17:30")
+DURATION_S = float(os.environ.get("DURATION_S", "29"))  # the view turns about 130 degrees (4 s of it at 3600x)
 
 # Seconds into the animation, and what happens then.
 STORYBOARD = [
@@ -49,14 +56,16 @@ STORYBOARD = [
     (9.8, "toggle", "Earth skin"),  # Graphics menu is at Basic
     (11.6, "menu", "Graphics", "Full"),  # atmosphere glow and twilight
     (13.2, "toggle", "Day/night"),  # night side with city lights
+    (15.0, "speed", "3600x"),  # the Earth turns about 60 degrees under the night side
+    (19.0, "speed", "600x"),  # and slows down again to look at the city lights
     # hold everything on, then switch off in reverse order
-    (17.6, "toggle", "Day/night"),
-    (18.4, "toggle", "Earth skin"),
-    (19.2, "toggle", "Satellites"),
-    (20.0, "toggle", "Debris"),
-    (20.8, "toggle", "Orbit"),
-    (21.6, "toggle", "ISS"),
-    # 21.6 to 23.93 s: the wireframe alone again, where the loop starts
+    (23.0, "toggle", "Day/night"),
+    (23.8, "toggle", "Earth skin"),
+    (24.6, "toggle", "Satellites"),
+    (25.4, "toggle", "Debris"),
+    (26.2, "toggle", "Orbit"),
+    (27.0, "toggle", "ISS"),
+    # 27 to 29 s: the wireframe alone again
 ]
 
 START_LAYERS = {
@@ -68,7 +77,7 @@ START_LAYERS = {
 
 def act(page, step):
     kind = step[1]
-    if kind == "toggle":
+    if kind in ("toggle", "speed"):  # a layer button, or a time button such as "3600x"
         page.get_by_role("button", name=step[2], exact=True).click()
     else:
         _, _, menu, option = step
@@ -86,7 +95,9 @@ def main():
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-        page.clock.install()
+        hh, mm = (int(x) for x in START_UTC.split(":"))
+        start = datetime.datetime.now(datetime.timezone.utc).replace(hour=hh, minute=mm, second=0, microsecond=0)
+        page.clock.install(time=start)
         page.goto(URL)
         page.evaluate(
             """(layers) => {

@@ -1,6 +1,6 @@
 # ISS Tracker
 
-![ISS Tracker in motion at 3600x, in the order it was built: a turning blue wireframe globe in front of the stars, then the live ISS and its orbit, then debris raining in from space and the satellites, then the Earth skin with a glowing atmosphere, and day and night with city lights; then everything switches off again back to the wireframe](docs/images/screenshots/iss-tracker-demo.gif)
+![ISS Tracker in motion at 600x, in the order it was built: a turning blue wireframe globe in front of the stars, then the live ISS and its orbit, then debris raining in from space and the satellites, then the Earth skin with a glowing atmosphere and the night side with city lights, which speeds up to 3600x for a moment so the Americas turn into the night; then everything switches off again back to the wireframe](docs/images/screenshots/iss-tracker-demo.gif)
 
 A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, tell satellite groups and debris clouds apart by colour, show real time zones, speed time up to watch a whole day pass in 24 seconds, and raise the graphics from a plain Earth to one with a glowing atmosphere, a twilight band and city lights at night. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
 
