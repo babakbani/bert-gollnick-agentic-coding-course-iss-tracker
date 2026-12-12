@@ -8,6 +8,21 @@ import {
   Texture,
 } from 'three';
 import { createGlobe, createLights, createWireframeGlobe, resize } from './createScene';
+import { createAtmosphere } from './atmosphere';
+import { ATMOSPHERE_RADIUS } from '../atmosphere';
+
+describe('createAtmosphere (F046)', () => {
+  it('is a shell of ATMOSPHERE_RADIUS that writes no depth and cannot be hit when hovering', () => {
+    const { mesh } = createAtmosphere();
+    mesh.geometry.computeBoundingSphere();
+    expect(mesh.geometry.boundingSphere!.radius).toBeCloseTo(ATMOSPHERE_RADIUS, 5);
+    expect(mesh.material.depthWrite).toBe(false);
+    const hits: unknown[] = [];
+    mesh.raycast({} as never, hits as never);
+    expect(hits).toEqual([]);
+    expect(mesh.raycast).not.toBe(Object.getPrototypeOf(mesh).raycast);
+  });
+});
 
 describe('resize', () => {
   it('updates the camera aspect and the renderer size', () => {

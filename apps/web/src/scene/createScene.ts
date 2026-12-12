@@ -14,6 +14,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStarfield } from './starfield';
+import { createAtmosphere, type AtmosphereHandle } from './atmosphere';
 import { MAX_DISTANCE, MIN_DISTANCE } from '../controls';
 import { isCompact, pixelRatioFor } from '../viewport';
 
@@ -31,6 +32,8 @@ export interface SceneHandle {
   globe: Mesh;
   ambient: AmbientLight;
   sun: DirectionalLight;
+  /** Atmosphere glow and twilight edge, set by the Graphics menu (F046). */
+  atmosphere: AtmosphereHandle;
   /** Show the Earth picture, or the see-through wireframe instead (F040). */
   setEarthSkin(on: boolean): void;
   /** Register a function to run every frame (before rendering). */
@@ -99,7 +102,11 @@ export function createScene(container: HTMLElement): SceneHandle {
   const wireframe = createWireframeGlobe();
   wireframe.visible = false;
   const [ambient, sun] = createLights() as [AmbientLight, DirectionalLight];
-  scene.add(globe, wireframe, createStarfield(), ambient, sun);
+  let earthLoaded = () => {};
+  const earthPicture = new Promise<void>((resolve) => (earthLoaded = resolve));
+  const atmosphere = createAtmosphere({ after: earthPicture }); // city lights load after the Earth picture
+  atmosphere.patchGlobe(globe.material);
+  scene.add(globe, wireframe, atmosphere.mesh, createStarfield(), ambient, sun);
   const frameFns: ((t: number) => void)[] = [];
 
   new TextureLoader().load(
@@ -107,9 +114,14 @@ export function createScene(container: HTMLElement): SceneHandle {
     (texture) => {
       globe.material.dispose();
       globe.material = createGlobeMaterial(texture);
+      atmosphere.patchGlobe(globe.material);
+      earthLoaded();
     },
     undefined,
-    (err) => console.error('Earth texture failed to load; showing a plain globe.', err),
+    (err) => {
+      console.error('Earth texture failed to load; showing a plain globe.', err);
+      earthLoaded();
+    },
   );
 
   window.addEventListener('resize', () =>
@@ -127,5 +139,5 @@ export function createScene(container: HTMLElement): SceneHandle {
     wireframe.visible = !on;
   };
 
-  return { scene, camera, renderer, controls, globe, ambient, sun, setEarthSkin, onFrame: (fn) => frameFns.push(fn) };
+  return { scene, camera, renderer, controls, globe, ambient, sun, atmosphere, setEarthSkin, onFrame: (fn) => frameFns.push(fn) };
 }
