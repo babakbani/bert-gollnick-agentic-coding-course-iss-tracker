@@ -33,6 +33,8 @@ from playwright.sync_api import sync_playwright
 URL = os.environ.get("URL", "http://localhost:8081/")
 OUT = os.environ.get("OUT", "docs/images/screenshots/iss-tracker-demo.gif")
 FRAMES_DIR = os.environ.get("FRAMES_DIR", "/tmp/readme-gif-frames")
+# Full-resolution video from the same frames, for YouTube or a GitHub video upload (not committed).
+MP4_OUT = os.environ.get("MP4_OUT", "/tmp/iss-tracker-demo.mp4")
 FPS = int(os.environ.get("FPS", "15"))  # frames captured per second of animation
 GIF_FPS = int(os.environ.get("GIF_FPS", "10"))  # frames kept in the GIF
 VIEWPORT = {"width": 1600, "height": 1000}
@@ -44,29 +46,39 @@ RATE = 600
 # and then turns almost in step with the Sun, so this decides where day and night fall in the
 # animation: 17:30 puts the evening line across the Americas, day on the left, night on the right.
 START_UTC = os.environ.get("START_UTC", "17:30")
-DURATION_S = float(os.environ.get("DURATION_S", "29"))  # the view turns about 130 degrees (4 s of it at 3600x)
+DURATION_S = float(os.environ.get("DURATION_S", "31"))  # the view turns about 135 degrees (4 s of it at 3600x)
 
 # Seconds into the animation, and what happens then.
-STORYBOARD = [
+ZOOM_STEPS = 5  # each "-" moves the camera 11 % further out: from 4.1 to about 7 Earth radii
+
+
+def zoom(start_s, key):
+    """One key press every 0.2 s, so the zoom looks gradual."""
+    return [(round(start_s + 0.2 * i, 1), "key", key) for i in range(ZOOM_STEPS)]
+
+
+STORYBOARD = sorted([
     # 0 to 1.5 s: the wireframe sphere alone, turning in front of the stars
     (1.5, "toggle", "ISS"),  # live position from the API
     (2.7, "toggle", "Orbit"),  # trail and predicted orbit from the TLE
-    (4.5, "toggle", "Debris"),  # drops in from space and bounces into place
-    (7.5, "toggle", "Satellites"),  # Visible by eye
-    (9.8, "toggle", "Earth skin"),  # Graphics menu is at Basic
-    (11.6, "menu", "Graphics", "Full"),  # atmosphere glow and twilight
-    (13.2, "toggle", "Day/night"),  # night side with city lights
-    (15.0, "speed", "3600x"),  # the Earth turns about 60 degrees under the night side
-    (19.0, "speed", "600x"),  # and slows down again to look at the city lights
-    # hold everything on, then switch off in reverse order
-    (23.0, "toggle", "Day/night"),
-    (23.8, "toggle", "Earth skin"),
-    (24.6, "toggle", "Satellites"),
-    (25.4, "toggle", "Debris"),
-    (26.2, "toggle", "Orbit"),
-    (27.0, "toggle", "ISS"),
-    # 27 to 29 s: the wireframe alone again
-]
+    *zoom(3.8, "-"),  # step back, so debris and satellites show as shells around the Earth
+    (5.0, "toggle", "Debris"),  # drops in from space and bounces into place
+    (8.2, "toggle", "Satellites"),  # All active: Starlink, OneWeb, GPS and geostationary shells
+    (11.4, "toggle", "Satellites"),  # off again, so they do not cover the city lights
+    *zoom(11.8, "+"),  # back in for the Earth
+    (13.0, "toggle", "Earth skin"),  # Graphics menu is at Basic
+    (14.6, "menu", "Graphics", "Full"),  # atmosphere glow and twilight
+    (16.0, "toggle", "Day/night"),  # night side with city lights
+    (17.8, "speed", "3600x"),  # the Earth turns about 60 degrees under the night side
+    (21.8, "speed", "600x"),  # and slows down again to look at the city lights
+    # hold, then switch off in reverse order
+    (25.4, "toggle", "Day/night"),
+    (26.2, "toggle", "Earth skin"),
+    (27.0, "toggle", "Debris"),
+    (27.8, "toggle", "Orbit"),
+    (28.6, "toggle", "ISS"),
+    # 28.6 to 31 s: the wireframe alone again
+], key=lambda step: step[0])
 
 START_LAYERS = {
     "iss": False, "spacewalk": False, "orbits": False, "earthSkin": True, "dayNight": False,
@@ -79,6 +91,8 @@ def act(page, step):
     kind = step[1]
     if kind in ("toggle", "speed"):  # a layer button, or a time button such as "3600x"
         page.get_by_role("button", name=step[2], exact=True).click()
+    elif kind == "key":  # a keyboard shortcut, such as "-" to zoom out one step
+        page.keyboard.press(step[2])
     else:
         _, _, menu, option = step
         page.get_by_role("button", name=re.compile(f"^{re.escape(menu)}: ")).click()
@@ -103,7 +117,7 @@ def main():
             """(layers) => {
                 localStorage.setItem('iss-tracker.layers', JSON.stringify(layers));
                 localStorage.setItem('iss-tracker.graphics', 'basic');
-                localStorage.setItem('iss-tracker.satellite-group', 'brightest');
+                localStorage.setItem('iss-tracker.satellite-group', 'active');
                 localStorage.setItem('iss-tracker.spinPaused', 'false');
             }""",
             START_LAYERS,
@@ -141,13 +155,18 @@ def main():
     # GIF: one palette for the whole animation, scaled to GIF_WIDTH, then optimised.
     tmp = OUT + ".tmp.gif"
     vf = (
-        f"fps={GIF_FPS},scale={GIF_WIDTH}:-1:flags=lanczos,split[a][b];"
+        f"fps={GIF_FPS},scale={GIF_WIDTH}:-1:flags=area,split[a][b];"
         "[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
     )
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{FRAMES_DIR}/f%04d.png", "-vf", vf, "-loop", "0", tmp], check=True)
-    subprocess.run(["gifsicle", "-O3", "--lossy=100", "-o", OUT, tmp], check=True)
+    subprocess.run(["gifsicle", "-O3", "--lossy=60", "-o", OUT, tmp], check=True)
     os.remove(tmp)
     print(f"{OUT}: {os.path.getsize(OUT) / 1e6:.1f} MB, {DURATION_S:.2f} s")
+
+    # MP4: every frame at full size, H.264, playable in browsers and accepted by YouTube and GitHub.
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{FRAMES_DIR}/f%04d.png",
+                    "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", MP4_OUT], check=True)
+    print(f"{MP4_OUT}: {os.path.getsize(MP4_OUT) / 1e6:.1f} MB, {VIEWPORT['width']} x {VIEWPORT['height']}, {FPS} fps")
     return 0
 
 
