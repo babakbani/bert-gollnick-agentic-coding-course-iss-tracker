@@ -1,8 +1,8 @@
 # ISS Tracker
 
-![ISS Tracker in motion: a blue wireframe globe gets its Earth skin and night side while the ISS moves along its orbit, then about 2,700 pieces of debris rain in from space and bounce into place, and finally all active satellites appear around the Earth](docs/images/screenshots/iss-tracker-debris-demo.gif)
+![ISS Tracker in motion at 3600x: a turning blue wireframe globe is shaded by day and night, the ISS and its orbit appear, the Earth gets its skin, then a glowing atmosphere, then city lights on the night side; the visible and then all active satellites appear, debris rains in from space, the Sun, Moon, planets and altitude rings join, and everything is switched off again back to the wireframe](docs/images/screenshots/iss-tracker-demo.gif)
 
-A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, tell satellite groups and debris clouds apart by colour, show real time zones, and speed time up to watch a whole day pass in 24 seconds. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
+A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, tell satellite groups and debris clouds apart by colour, show real time zones, speed time up to watch a whole day pass in 24 seconds, and raise the graphics from a plain Earth to one with a glowing atmosphere, a twilight band and city lights at night. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
 
 Built during Bert Gollnick's Agentic Coding course with Claude Code, spec-first and test-driven: see [How we built this with Claude](#how-we-built-this-with-claude).
 
@@ -29,7 +29,7 @@ Open **http://localhost:8081**. To stop it:
 - **Logs:** `docker compose logs -f api` shows any upstream failures.
 - **Names in Docker Desktop:** the group is `iss-tracker`, with the containers `iss-tracker-web-frontend` (Web Front-end) and `iss-tracker-backend-api` (Back-end & API), and the volume `iss-tracker-sat-data`. Only one copy of the app can run at a time.
 - **Upgrading from before these names:** run `./scripts/down.sh` on the old version first, so the old containers do not linger. The old cache volume can then be removed with `docker volume rm bert-gollnick-agentic-coding-course-iss-tracker_sat-data`; the new one fills itself on first use.
-- **Vercel:** the deployed frontend shows the globe (with or without its Earth skin), day/night, the Sky and Time zones layers, the Earth's turn and time speed controls, and the hover-card pictures, because none of these need the API. Live ISS data, orbits, the crew list, debris and satellites need the API, which currently runs only in Docker.
+- **Vercel:** the deployed frontend shows the globe (with or without its Earth skin), the Graphics menu (atmosphere and city lights), day/night, the Sky and Time zones layers, the Earth's turn and time speed controls, and the hover-card pictures, because none of these need the API. Live ISS data, orbits, the crew list, debris and satellites need the API, which currently runs only in Docker.
 
 ### Developing without Docker (optional)
 
@@ -60,7 +60,8 @@ To run the typecheck and all tests, with or without Docker:
 - **Satellites and debris:** up to about 15,800 active satellites and about 2,700 debris pieces, at their true relative heights. Debris rains in from space and bounces into place when you turn it on.
 - **Colours that mean something:** every satellite group and debris cloud has its own colour, on the globe and in its menu (see below).
 - **Hover cards:** point at a dot for its name, owner, purpose, status, altitude and speed, as far as they are known, with a small pixel-art picture.
-- **Time controls:** run time at 60x, 600x or 3600x. The Sun, sky, satellites, ISS and time zones all stay in step.
+- **Time controls:** run time at 60x, 600x or 3600x. The Sun, sky, satellites, ISS and time zones all stay in step, and everything glides smoothly even at 3600x.
+- **Graphics menu:** Basic, Atmosphere or Full. Atmosphere adds a thin glowing rim and a soft orange twilight band; Full adds NASA's city lights on the night side.
 - **Earth skin:** turn the Earth picture off to see the blue wireframe globe the project started with.
 
 **Colour key**
@@ -76,10 +77,10 @@ To run the typecheck and all tests, with or without Docker:
 | Satellites | GPS | Yellow |
 | Satellites | All others | Blue |
 
-**All 45 features:** each has a spec in [`ai_docs/features/`](ai_docs/features/) and was built test-first.
+**All 47 features:** each has a spec in [`ai_docs/features/`](ai_docs/features/) and was built test-first.
 
 <details>
-<summary>Show the full feature table (F001 to F046)</summary>
+<summary>Show the full feature table (F001 to F047)</summary>
 
 | | Feature | What you get | Data and tech |
 |---|---|---|---|
@@ -129,6 +130,7 @@ To run the typecheck and all tests, with or without Docker:
 | F044 | New ISS icon | The cartoon ISS has rows of narrow dark and orange solar panels, like the real station | Own SVG drawing, 25% larger on the globe |
 | F045 | Debris drops in | Turning on Debris makes the pieces rain in from space, bounce three times and settle in about 3 seconds; choosing another cloud switches in place | Bounce formula per piece, positions changed in place every frame; skipped with reduced motion |
 | F046 | Graphics menu | Basic, Atmosphere or Full: a thin glowing atmosphere at the Earth's edge, a soft orange twilight band, and city lights on the night side | Custom GLSL: a shell shader for the glow and `onBeforeCompile` additions to the Earth's material; NASA Black Marble 2016 night picture, loaded only for Full |
+| F047 | Smooth motion | At 60x, 600x and 3600x the Sun, Moon, planets, lighting, satellites and debris glide instead of jumping | Sky and Sun updated every frame while sped up; the worker computes keyframes ahead and a vertex shader blends each dot between two of them along its curve |
 
 </details>
 
@@ -169,6 +171,7 @@ Debris, Satellites, Sky, Altitude and Time zones start off; turn them on in the 
 | `1x` `60x` `600x` `3600x`, `Live` (bottom right) | Speed up time; `Live` returns to real time |
 | `R` | Reset the view |
 | Toolbar buttons | Show or hide a layer |
+| Graphics menu next to Earth skin | Basic, Atmosphere (glow and twilight) or Full (also city lights); shown while Earth skin is on |
 | Colour menu next to Debris or Satellites | Choose a debris cloud or satellite group (shown while the layer is on; also works with Enter, arrow keys and `Esc`) |
 | Hover a dot (tap on touch screens) | Identify a satellite or debris piece; `Esc` hides the card |
 
@@ -198,8 +201,8 @@ All of them are free and need no API key. Only our API server calls them (see [A
 | **Orca** | One window for the project: terminals, Claude Code sessions, the file tree and parallel workspaces side by side |
 | **WSL (Ubuntu)** on Windows | The Linux environment where the code, Node, git and Claude Code run |
 | **Docker Desktop** | Runs the `web` (nginx) and `api` (Node) containers with `docker compose` |
-| **Headless Chrome** | Claude opened the running app, clicked through it and took screenshots, to check what unit tests cannot see |
-| **Git and GitHub** | Version control and this repository |
+| **Headless Chrome** | Claude opened the running app, clicked through it and took screenshots, to check what unit tests cannot see; `scripts/record-readme-gif.py` records the animation at the top frame by frame |
+| **Git, GitHub and the GitHub CLI (`gh`)** | Version control, this repository, and pull requests from the terminal |
 | **Vercel** | Hosts the frontend; deploys automatically on every push to `main` |
 | **Node.js 22, Vite, Vitest, TypeScript** | Runtime, dev server and bundler, test runner, and type checking |
 
@@ -274,7 +277,7 @@ These rules come from the course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook
 - Tests use hard-coded expected values, never values computed with the same formula as the code.
 - Evidence, not claims: test and typecheck output before anything is called done.
 - Stay in scope: extras become open questions, not code.
-- Feature branches: every change is made and committed on its own branch (`feat/F020-debris-size`, `docs/readme-update`, ...), never directly on `main`. A Claude Code hook refuses file edits while on `main`. The rule was waived once, for the 2pm deadline (see [Ship through feature branches](#6-ship-through-feature-branches)).
+- Feature branches: every change is made and committed on its own branch (`feat/F020-debris-size`, `docs/readme-update`, ...), never directly on `main`. (The cookbook asks for a Claude Code hook that refuses file edits on `main`; it is not set up yet, so the rule is kept by habit.) The rule was waived once, for the 2pm deadline (see [Ship through feature branches](#6-ship-through-feature-branches)).
 
 **Scope**
 - Out of scope: user accounts, user databases, native mobile apps. The SQLite file is only a cache of public CelesTrak data, not a user database; adding it was a deliberate decision.
@@ -315,8 +318,8 @@ The Debris and Satellites layers need orbital data for up to about 15,800 object
 | Satellite and debris orbits | At most every 2 h per group | Same CelesTrak guidance. |
 | Satellite catalogue | Once a day | Owner, type and launch date rarely change, and the file is large. |
 | People in space | Every hour | Crews change every few months, so an hour is plenty. |
-| Dot positions on screen | Once a second, in a Web Worker; up to 10 times a second while time is sped up | Recalculating 15,800 orbits for every frame (60 times a second) would make the page stutter. Once a second in a background thread keeps it smooth. Objects move about 7.5 km in a second, too little to notice at this scale. Sped up, a second covers up to an hour of orbit, so the worker is asked more often, but never before it has answered the last request. |
-| Sun, Moon and planets | Every minute; every 0.1 s while time is sped up | They move slowly across the sky, but at 3600x a minute of real time is two and a half days. |
+| Dot positions on screen | Worked out once a second in a Web Worker (up to 10 times a second while time is sped up), and blended on the graphics card every frame (F047) | Recalculating 15,800 orbits for every frame (60 times a second) would make the page stutter. Instead the worker works out positions a little ahead (keyframes), and a vertex shader moves each dot between two of them along its curved path, so the dots glide even at 3600x. |
+| Sun, Moon and planets | Every minute; every frame while time is sped up (F047) | They move slowly across the sky, but at 3600x a minute of real time is two and a half days. There are only a few of them, so every frame costs little. |
 | ISS while time is sped up | Every frame for the marker, trail and predicted orbit, once a second for the info panel; all from its TLE | Live readings only exist for now, so everything follows the orbit prediction at the simulated time. The marker and both lines share one calculation per frame, so the trail never lags behind. |
 | Time zone labels | Once a minute (app clock) | They show hours and minutes. |
 
@@ -364,7 +367,7 @@ The latitude and longitude of every object are always true; only the height is s
 | One app clock instead of reading the real time everywhere | Lets time run at 60x, 600x or 3600x with the Sun, Sky, satellites, ISS and time zones all in step | While not live, the ISS comes from its orbit prediction (TLE), not live readings |
 | The view turns once per sidereal day instead of a fast showcase spin | Matches the real Earth; speeding up time makes the turn visible | At real speed the globe looks still; `P` pauses the turn |
 | Thinned time zone borders (points at least 0.05 degrees apart) | The full Natural Earth file is 3.5 MB; detail below about 5 km is invisible on the globe | Borders are slightly less exact up close |
-| Feature branches, fast-forwarded into `main`, without pull requests | Keeps `main` clean and every change on its own branch, while one person reviews in the session | No second reviewer or automated check on GitHub before Vercel deploys (CI is not built yet). For the 2pm deadline we briefly pushed straight to `main`. |
+| Feature branches merged into `main` through pull requests | Keeps `main` clean and every change on its own branch, with a page on GitHub that records what changed; Vercel builds a preview of each pull request | Only one person reviews, and the tests run in Docker on the developer's machine, not on GitHub (CI is not built yet). Before F046, branches were fast-forwarded into `main` without pull requests, and for the 2pm deadline we briefly pushed straight to `main`. |
 | Our own ISS icon as the favicon instead of the NASA logo | NASA restricts its logo to official use, and the site is public | None |
 
 [Back to top](#iss-tracker)
@@ -408,7 +411,7 @@ How it maps:
 | 5. Sprint backlog | One spec at a time. |
 | 6. Build | Test-driven: watch the test fail first, then write the smallest code that passes. Hand specialist work to agents (`test-engineer`, `threejs-specialist`) and pick the model for the job. Stay in scope. |
 | 7. Verify locally | Evidence, not claims: show test and typecheck output before calling anything done. |
-| 8. Push | Small commits on a feature branch that name the feature (`feat(F014-F018): ...`), then fast-forward `main`. No secrets in commits. |
+| 8. Push | Small commits on a feature branch that name the feature (`feat(F014-F018): ...`), then a pull request into `main`. No secrets in commits. |
 | 9. CI (not built yet) | Let a machine repeat the checks on every push, so nothing reaches `main` untested. |
 | 10. CD | Deploy automatically, and only what passed: the definition of done is met. |
 | 11. Sprint review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
@@ -429,7 +432,7 @@ The course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md), original in `inp
 
 ### 3. Write a spec for every feature with `/create-feature`
 
-`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F045 came from ideas and bugs found along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures, debris and satellite colours, Earth skin, a new ISS icon, debris dropping in). Bug fixes get a spec too, for example F041 (trail moving in spurts) and F043 (gray line in the Pacific).
+`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F047 came from ideas and bugs found along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures, debris and satellite colours, Earth skin, a new ISS icon, debris dropping in, a graphics menu with atmosphere and city lights, smooth motion at high speed). Bug fixes get a spec too, for example F041 (trail moving in spurts) and F043 (gray line in the Pacific).
 
 ### 4. Design the look with Claude Design
 
@@ -452,7 +455,7 @@ We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.htm
 5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
 6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
 
-We iterated until everything passed: 358 web tests and 45 API tests now (45 features). Some examples of what the tests caught or pinned down:
+We iterated until everything passed: 406 web tests and 45 API tests now (47 features). Some examples of what the tests caught or pinned down:
 - **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
 - **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
 - **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
@@ -464,13 +467,13 @@ Tests did not catch everything. These were found by looking at the running app, 
 
 ### 6. Ship through feature branches
 
-Every change gets its own branch, for example `feat/F019-mobile-responsive` or `feat/F020-debris-size` (one branch can carry a batch of specs). Claude Code works and commits only there: a `PreToolUse` hook in `.claude/settings.json` refuses file edits while on `main`. To ship:
+Every change gets its own branch, for example `feat/F019-mobile-responsive` or `feat/F020-debris-size` (one branch can carry a batch of specs). Claude Code works and commits only there. To ship:
 1. Commit on the feature branch, with a message that names the feature (`feat(F030): ...`).
 2. Push the branch to GitHub.
-3. Move `main` forward to it (`git merge --ff-only`) and push `main`. No merge commit, no force push.
-4. Delete the merged branch, locally and on GitHub.
+3. Open a pull request into `main` (on GitHub, or with `gh pr create`). Vercel builds a preview of it.
+4. Merge the pull request, then delete the branch, locally and on GitHub.
 
-We do not open pull requests yet: one person reviews the work in the Claude session before shipping. For the 2pm deadline we briefly skipped branches and pushed straight to `main`; from F019 on, every change went through a feature branch. Vercel deploys the frontend on every push to `main`.
+From F046 on, changes reach `main` through pull requests. Before that, branches were fast-forwarded into `main` (`git merge --ff-only`) after one person reviewed the work in the Claude session; for the 2pm deadline we briefly skipped branches and pushed straight to `main`. Vercel deploys the frontend on every push to `main`.
 
 ### 7. Agents and parallel sessions
 
