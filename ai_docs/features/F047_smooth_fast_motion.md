@@ -109,7 +109,16 @@ Why:
 - **Drop-in (F045):** while dropping, the dots get copies of the keyframes and the blended, scaled positions are written to both; at the end the real keyframes go back to the graphics card.
 - **Checked** (headless Chromium, software WebGL, all layers on with All active satellites and All debris at 3600x): dots, sky and lighting render, no console errors or warnings. Frame rate compared with the F046 build in the same setup: 8.3 and 11 frames a second before, 9.7 and 10 after (software rendering, so only useful as a comparison).
 - **Confirmed by the user in a real browser (2026-12-12):** satellites, debris and the planets move fluidly at high speed.
-- **Still to check by eye in a real browser:** 60x and 600x; switching speeds and Live; changing groups and debris clouds while fast; the drop-in; hovering while fast.
+
+## Manual checks still open
+One check per unticked acceptance criterion, in a desktop browser at http://localhost:8081. Start each one with Satellites (group All active), Debris (All debris) and Sky on, and the Graphics menu at Full. Tick the acceptance criterion when its check passes.
+
+1. **Lighting at 3600x.** Choose 3600x and watch the day/night line for 10 seconds. Expected: the night side, the orange twilight band and the city lights sweep across the globe smoothly, without stepping.
+2. **60x and 600x.** Choose 60x, watch the dots near the edge of the globe and the Moon for 10 seconds; repeat at 600x. Expected: smooth motion at both speeds, like at 3600x.
+3. **Switching speeds.** Click through 1x, 60x, 600x, 3600x, then 600x, then Live, about 2 seconds apart, watching the dots. Expected: the dots never jump backwards along their orbits, never vanish and come back, and never flash. After Live they settle at today's real positions.
+4. **Changing groups while fast.** At 3600x, change the satellite group to GPS, then Starlink, then back to All active; change the debris cloud a few times. Expected: each change replaces the dots in place, the new dots keep moving smoothly, and no dots of the previous group are left behind.
+5. **Drop-in.** At 1x and again at 3600x, turn Debris off and on. Expected: the debris rains in from space, bounces and settles in about 3 seconds (F045), then moves smoothly. With reduced motion turned on in the operating system, the dots appear in place without the drop.
+6. **Hover while fast.** At 3600x, rest the pointer on a single satellite dot, then move it slightly onto another. Expected: the card names the dot under the pointer (its altitude matches where it is drawn). The highlight staying behind while the dot moves on is known (see open questions), not a failure.
 
 ## Open questions and dependencies
 - Should the hover highlight (and the card) follow its dot while time runs fast? Today it stays where the dot was when the pointer last moved. Suggested as a small follow-up spec.
