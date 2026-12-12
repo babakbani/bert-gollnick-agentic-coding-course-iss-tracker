@@ -16,6 +16,7 @@ The fixed structure of `README.md`. When the README is updated, keep these secti
 
 ### `# ISS Tracker` (title and hero)
 1. **Hero animation:** `docs/images/screenshots/iss-tracker-demo.gif`, with alt text that tells the story of the animation in one or two sentences (see "Hero animation" below).
+   Directly under it, one line: "▶ **Watch it in full resolution on YouTube**" linking to the full-resolution video (currently https://youtu.be/gXjOLf0MX74), with its length and size. Upload a new video whenever the animation changes, and update the link.
 2. **What it is:** one paragraph, what the app shows and what you can do with it, and the two parts (`apps/web`, `services/api`) in one sentence.
 3. **How it was built:** one sentence in the first person: I built it with Claude Code during the Agentic Coding course, spec-first and test-driven, linking to the "How I built this with Claude Code" section.
 4. **Contents line:** links to every `##` section, separated by ` · `.
@@ -66,20 +67,22 @@ Outside reading the README points to (for example Scrum.org on sprints).
 
 `docs/images/screenshots/iss-tracker-demo.gif`, made by `scripts/record-readme-gif.py` (the command is at the top of that file; it needs the app running and the Playwright Docker image). The script fakes the browser clock and captures every frame, so the animation is smooth however slowly the headless browser renders.
 
-**Format:** 720 x 450 pixels at 10 frames a second (recorded at 1600 x 1000, 15 frames a second), 128 colours, time at 600x, with 4 s at 3600x while the night side is on, 31 s in all. At 600x the ISS and the dots glide and the Earth turns under day, night and the city lights; faster speeds look choppy at GIF frame rates. The view turns about 135 degrees in that time, so the loop jumps a little (accepted). The page loads at 17:30 UTC on the faked clock (`START_UTC`), which puts the day and night line and the city lights in view. Aim for under 10 MB.
+**Format:** 720 x 450 pixels at 10 frames a second (recorded at 1600 x 1000, 15 frames a second), 128 colours, 13 s, about 1.6 MB. Calm style, like the 8 December 2026 animation: time at 60x, so the ISS creeps along its orbit, the dots barely move and the view stays almost still. The camera is zoomed out three steps before the first frame, so the debris and satellite shells fit around the globe. The page loads at 17:30 UTC on the faked clock (`START_UTC`), which puts the day and night line across Europe and Africa. The scene builds up, holds, and the GIF starts over (no reverse steps).
 
-**Dots in a GIF:** the app draws debris and satellites about 2.5 pixels wide. Shrinking the 1600-wide recording to 720 makes them about 1 pixel, which flickers like TV snow. So the camera zooms out (`-` five times) while debris and satellites are on, which packs them into visible shells; the GIF is shrunk by averaging pixels (`flags=area`), not sharpened; and lossy compression stays at 60. Recording at the GIF's own size instead keeps the dots sharp, but the toolbar no longer fits.
+**Dots in a GIF:** the app draws debris and satellites about 2.5 pixels wide, so shrinking the 1600-wide recording to 720 makes them about 1 pixel. At high speed they flicker like TV snow; at 60x they barely move, so they stay calm. Recording at the GIF's own size keeps the dots sharp, but the toolbar no longer fits.
 
 **Full-resolution video:** the script also writes an MP4 (1600 x 1000, 15 frames a second) from the same frames, to `MP4_OUT`. It is not committed: upload it to YouTube, or drag it into the README in GitHub's web editor (videos up to 10 MB on a free account), and put the link or player directly under the GIF.
 
-**Storyboard:** it follows the order the app was built in, and shows only the key steps (keep the script's `STORYBOARD` list and this list in step):
-1. The wireframe sphere alone, turning in front of the stars (the first front end).
-2. ISS on, then Orbit on (the live position and the orbit from the API).
-3. Zoom out, Debris on (it drops in from space), then Satellites on (All active): the data from CelesTrak, as shells around the Earth. Satellites off and zoom back in.
-4. The three.js layers: Earth skin on at Graphics: Basic, then Graphics: Full (atmosphere glow), then Day/night on (night side and city lights), then 4 s at 3600x so the Earth turns under the night side, and back to 600x.
-5. Everything else off again in reverse order, ending on the wireframe alone, so the loop closes.
+**Storyboard** (keep the script's `STORYBOARD` list and this list in step):
+1. The wireframe globe with the ISS and its orbit.
+2. Earth skin.
+3. Graphics: Full (atmosphere glow).
+4. Day/night (twilight band and city lights).
+5. Debris rains in from space and bounces into place.
+6. Satellites (All active).
+7. Hold on everything, then start over.
 
-Keep it short: a new feature goes in only if it is a key step in the story. Keep the reverse steps matching, so it starts and ends on the wireframe alone.
+Keep it short: a new feature goes in only if a visitor would notice it in the first seconds.
 
 ## Checklist when a feature ships
 

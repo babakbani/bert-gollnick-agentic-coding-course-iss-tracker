@@ -1,11 +1,10 @@
 """Record the README animation (docs/images/screenshots/iss-tracker-demo.gif) frame by frame.
 
 The browser's clock is faked (Playwright's page.clock), so every frame is exactly 1/FPS seconds of
-app time apart however slowly the headless browser renders. Time runs at 600x: slow enough that
-the ISS (one orbit in about 9 s) and the dots glide. While the night side is on, 4 s at 3600x turn
-the Earth about 60 degrees under the city lights, then it slows to 600x again. The animation
-starts and ends on the bare wireframe globe; the view has turned about 130 degrees by the end, so
-the loop jumps a little.
+app time apart however slowly the headless browser renders. Calm style, like the 8 December
+animation: time runs at 60x, so the ISS creeps along its orbit, the dots barely move (no TV snow at
+GIF size) and the view stays almost still. The scene builds up and holds at the end, then the GIF
+starts over.
 
 Run with the app up (./scripts/up.sh), from the repository root:
 
@@ -13,10 +12,9 @@ Run with the app up (./scripts/up.sh), from the repository root:
     mcr.microsoft.com/playwright/python:v1.55.0-noble \\
     sh -c "pip install -q playwright==1.55.0 && apt-get -qq update && apt-get -qq install -y ffmpeg gifsicle >/dev/null && python scripts/record-readme-gif.py"
 
-Storyboard (the README template, ai_docs/readme_template.md, keeps it in step). It follows the
-order the app was built in: the wireframe sphere and its stars; the live ISS and its orbit; debris
-and satellites from the API; then the three.js layers (Earth skin, Graphics: Full, Day/night with
-the glow and city lights); then everything off again in reverse order, back to the wireframe.
+Storyboard (the README template, ai_docs/readme_template.md, keeps it in step): the wireframe
+with the ISS and its orbit; Earth skin; Graphics: Full (atmosphere glow); Day/night (twilight and
+city lights); debris raining in and bouncing into place; all active satellites; hold.
 """
 
 import base64
@@ -41,47 +39,28 @@ VIEWPORT = {"width": 1600, "height": 1000}
 GIF_WIDTH = 720
 
 SIDEREAL_DAY_S = 86164.0905
-RATE = 600
+RATE = 60
 # UTC time of day the page loads (today's date). The view starts from the same angle on every load
-# and then turns almost in step with the Sun, so this decides where day and night fall in the
-# animation: 17:30 puts the evening line across the Americas, day on the left, night on the right.
+# (facing Europe and Africa) and barely turns at 60x, so this decides where day and night fall:
+# 17:30 puts the evening line across Europe and Africa, with city lights on the night side.
 START_UTC = os.environ.get("START_UTC", "17:30")
-DURATION_S = float(os.environ.get("DURATION_S", "31"))  # the view turns about 135 degrees (4 s of it at 3600x)
+DURATION_S = float(os.environ.get("DURATION_S", "13"))
 
 # Seconds into the animation, and what happens then.
-ZOOM_STEPS = 5  # each "-" moves the camera 11 % further out: from 4.1 to about 7 Earth radii
+ZOOM_OUT_STEPS = 3  # "-" presses before the first frame: the debris and satellite shells fit around the globe
 
-
-def zoom(start_s, key):
-    """One key press every 0.2 s, so the zoom looks gradual."""
-    return [(round(start_s + 0.2 * i, 1), "key", key) for i in range(ZOOM_STEPS)]
-
-
-STORYBOARD = sorted([
-    # 0 to 1.5 s: the wireframe sphere alone, turning in front of the stars
-    (1.5, "toggle", "ISS"),  # live position from the API
-    (2.7, "toggle", "Orbit"),  # trail and predicted orbit from the TLE
-    *zoom(3.8, "-"),  # step back, so debris and satellites show as shells around the Earth
-    (5.0, "toggle", "Debris"),  # drops in from space and bounces into place
-    (8.2, "toggle", "Satellites"),  # All active: Starlink, OneWeb, GPS and geostationary shells
-    (11.4, "toggle", "Satellites"),  # off again, so they do not cover the city lights
-    *zoom(11.8, "+"),  # back in for the Earth
-    (13.0, "toggle", "Earth skin"),  # Graphics menu is at Basic
-    (14.6, "menu", "Graphics", "Full"),  # atmosphere glow and twilight
-    (16.0, "toggle", "Day/night"),  # night side with city lights
-    (17.8, "speed", "3600x"),  # the Earth turns about 60 degrees under the night side
-    (21.8, "speed", "600x"),  # and slows down again to look at the city lights
-    # hold, then switch off in reverse order
-    (25.4, "toggle", "Day/night"),
-    (26.2, "toggle", "Earth skin"),
-    (27.0, "toggle", "Debris"),
-    (27.8, "toggle", "Orbit"),
-    (28.6, "toggle", "ISS"),
-    # 28.6 to 31 s: the wireframe alone again
-], key=lambda step: step[0])
+STORYBOARD = [
+    # 0 to 1.5 s: the wireframe globe with the ISS and its orbit
+    (1.5, "toggle", "Earth skin"),  # Graphics menu is at Basic
+    (3.0, "menu", "Graphics", "Full"),  # atmosphere glow
+    (4.4, "toggle", "Day/night"),  # twilight band and city lights on the night side
+    (6.0, "toggle", "Debris"),  # rains in from space and bounces into place
+    (9.6, "toggle", "Satellites"),  # All active
+    # 9.6 to 13 s: hold on everything, then the GIF starts over
+]
 
 START_LAYERS = {
-    "iss": False, "spacewalk": False, "orbits": False, "earthSkin": True, "dayNight": False,
+    "iss": True, "spacewalk": False, "orbits": True, "earthSkin": True, "dayNight": False,
     "timeZones": False, "debris": False, "satellites": False, "sky": False, "altitude": False,
     "astronauts": False,
 }
@@ -129,6 +108,8 @@ def main():
         page.add_style_tag(content="#notice { display: none !important; }")
         page.get_by_role("button", name="Earth skin", exact=True).click()  # always on at start (F040)
         page.get_by_role("button", name=f"{RATE}x", exact=True).click()
+        for _ in range(ZOOM_OUT_STEPS):
+            page.keyboard.press("-")
         page.mouse.move(60, 40)
         page.clock.run_for(2000)
         page.clock.pause_at((page.evaluate("Date.now()") + 500) / 1000)  # seconds in the Python API, a little ahead
