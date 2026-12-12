@@ -66,16 +66,16 @@ Outside reading the README points to (for example Scrum.org on sprints).
 
 `docs/images/screenshots/iss-tracker-demo.gif`, made by `scripts/record-readme-gif.py` (the command is at the top of that file; it needs the app running and the Playwright Docker image). The script fakes the browser clock and captures every frame, so the animation is smooth however slowly the headless browser renders.
 
-**Format:** 720 x 450 pixels at 10 frames a second (recorded at 1600 x 1000, 15 frames a second), 128 colours, time at 3600x throughout, exactly one turn of the view (23.9 s), so it loops without a visible jump. Aim for under 10 MB.
+**Format:** 720 x 450 pixels at 10 frames a second (recorded at 1600 x 1000, 15 frames a second), 128 colours, time at 600x, with 4 s at 3600x while the night side is on, 29 s in all. At 600x the ISS and the dots glide and the Earth turns under day, night and the city lights; faster speeds look choppy at GIF frame rates. The view turns about 130 degrees in that time, so the loop jumps a little (accepted). The page loads at 17:30 UTC on the faked clock (`START_UTC`), which puts the day and night line and the city lights in view. Aim for under 10 MB.
 
 **Storyboard:** it follows the order the app was built in, and shows only the key steps (keep the script's `STORYBOARD` list and this list in step):
 1. The wireframe sphere alone, turning in front of the stars (the first front end).
 2. ISS on, then Orbit on (the live position and the orbit from the API).
 3. Debris on (it drops in from space), then Satellites on (Visible by eye): the data from CelesTrak.
-4. The three.js layers: Earth skin on at Graphics: Basic, then Graphics: Full (atmosphere glow), then Day/night on (night side and city lights).
+4. The three.js layers: Earth skin on at Graphics: Basic, then Graphics: Full (atmosphere glow), then Day/night on (night side and city lights), then 4 s at 3600x so the Earth turns under the night side, and back to 600x.
 5. Everything off again in reverse order, ending on the wireframe alone, so the loop closes.
 
-Keep it short: a new feature goes in only if it is a key step in the story. Keep the reverse steps matching, and the total at exactly one turn.
+Keep it short: a new feature goes in only if it is a key step in the story. Keep the reverse steps matching, so it starts and ends on the wireframe alone.
 
 ## Checklist when a feature ships
 
