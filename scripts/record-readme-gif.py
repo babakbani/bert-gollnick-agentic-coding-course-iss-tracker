@@ -2,7 +2,7 @@
 
 The browser's clock is faked (Playwright's page.clock), so every frame is exactly 1/FPS seconds of
 app time apart however slowly the headless browser renders. Time runs at 3600x the whole way, so
-the view turns once every 23.93 s; the animation lasts exactly two turns, and it starts and ends
+the view turns once every 23.93 s; the animation lasts exactly one turn, and it starts and ends
 on the bare wireframe globe, so it loops without a visible jump.
 
 Run with the app up (./scripts/up.sh), from the repository root:
@@ -11,11 +11,10 @@ Run with the app up (./scripts/up.sh), from the repository root:
     mcr.microsoft.com/playwright/python:v1.55.0-noble \\
     sh -c "pip install -q playwright==1.55.0 && apt-get -qq update && apt-get -qq install -y ffmpeg gifsicle >/dev/null && python scripts/record-readme-gif.py"
 
-Storyboard (the README template, ai_docs/readme_template.md, keeps it in step):
-  wireframe alone, spinning; Day/night on and off; Orbit; ISS; Earth skin at Basic, Day/night
-  off then on; Graphics: Atmosphere; Graphics: Full, Day/night off then on; Satellites (Visible
-  by eye, then All active); Debris (drops in); Sky; Altitude; then everything off again in
-  reverse order, back to the wireframe alone.
+Storyboard (the README template, ai_docs/readme_template.md, keeps it in step). It follows the
+order the app was built in: the wireframe sphere and its stars; the live ISS and its orbit; debris
+and satellites from the API; then the three.js layers (Earth skin, Graphics: Full, Day/night with
+the glow and city lights); then everything off again in reverse order, back to the wireframe.
 """
 
 import base64
@@ -32,40 +31,32 @@ URL = os.environ.get("URL", "http://localhost:8081/")
 OUT = os.environ.get("OUT", "docs/images/screenshots/iss-tracker-demo.gif")
 FRAMES_DIR = os.environ.get("FRAMES_DIR", "/tmp/readme-gif-frames")
 FPS = int(os.environ.get("FPS", "15"))  # frames captured per second of animation
-GIF_FPS = int(os.environ.get("GIF_FPS", "12"))  # frames kept in the GIF
+GIF_FPS = int(os.environ.get("GIF_FPS", "10"))  # frames kept in the GIF
 VIEWPORT = {"width": 1600, "height": 1000}
-GIF_WIDTH = 800
+GIF_WIDTH = 720
 
 SIDEREAL_DAY_S = 86164.0905
 RATE = 3600
-DURATION_S = float(os.environ.get("DURATION_S", 2 * SIDEREAL_DAY_S / RATE))  # two full turns of the view: 47.87 s
+DURATION_S = float(os.environ.get("DURATION_S", SIDEREAL_DAY_S / RATE))  # one full turn of the view: 23.93 s
 
 # Seconds into the animation, and what happens then.
 STORYBOARD = [
-    (1.5, "toggle", "Day/night"),  # shading on the wireframe
-    (3.5, "toggle", "Day/night"),  # off again
-    (5.0, "toggle", "Orbit"),
-    (6.8, "toggle", "ISS"),
-    (8.6, "toggle", "Earth skin"),  # Graphics menu is at Basic
-    (10.6, "toggle", "Day/night"),  # night side on the Basic Earth
-    (12.6, "menu", "Graphics", "Atmosphere"),
-    (15.4, "menu", "Graphics", "Full"),
-    (17.0, "toggle", "Day/night"),  # off: glow even all round, no city lights
-    (18.8, "toggle", "Day/night"),  # on: night side, twilight and city lights
-    (21.4, "toggle", "Satellites"),  # Visible by eye
-    (23.6, "menu", "Satellite group", "All active"),
-    (26.4, "toggle", "Debris"),  # drops in from space and bounces into place
-    (30.4, "toggle", "Sky"),
-    (32.0, "toggle", "Altitude"),
-    # Back to the start, in reverse order
-    (35.6, "toggle", "Altitude"),
-    (36.4, "toggle", "Sky"),
-    (37.2, "toggle", "Debris"),
-    (38.0, "toggle", "Satellites"),
-    (39.0, "toggle", "Earth skin"),
-    (40.2, "toggle", "ISS"),
-    (41.2, "toggle", "Orbit"),
-    (42.4, "toggle", "Day/night"),
+    # 0 to 1.5 s: the wireframe sphere alone, turning in front of the stars
+    (1.5, "toggle", "ISS"),  # live position from the API
+    (2.7, "toggle", "Orbit"),  # trail and predicted orbit from the TLE
+    (4.5, "toggle", "Debris"),  # drops in from space and bounces into place
+    (7.5, "toggle", "Satellites"),  # Visible by eye
+    (9.8, "toggle", "Earth skin"),  # Graphics menu is at Basic
+    (11.6, "menu", "Graphics", "Full"),  # atmosphere glow and twilight
+    (13.2, "toggle", "Day/night"),  # night side with city lights
+    # hold everything on, then switch off in reverse order
+    (17.6, "toggle", "Day/night"),
+    (18.4, "toggle", "Earth skin"),
+    (19.2, "toggle", "Satellites"),
+    (20.0, "toggle", "Debris"),
+    (20.8, "toggle", "Orbit"),
+    (21.6, "toggle", "ISS"),
+    # 21.6 to 23.93 s: the wireframe alone again, where the loop starts
 ]
 
 START_LAYERS = {
@@ -108,6 +99,9 @@ def main():
         )
         page.reload()
         time.sleep(12)  # real time: textures, TLEs and the first ISS fix load
+        # The faked clock runs a day ahead, so live ISS data soon looks out of date and the
+        # stale-data notice would pop up near the end and break the loop. Hide it for the recording.
+        page.add_style_tag(content="#notice { display: none !important; }")
         page.get_by_role("button", name="Earth skin", exact=True).click()  # always on at start (F040)
         page.get_by_role("button", name=f"{RATE}x", exact=True).click()
         page.mouse.move(60, 40)
@@ -137,10 +131,10 @@ def main():
     tmp = OUT + ".tmp.gif"
     vf = (
         f"fps={GIF_FPS},scale={GIF_WIDTH}:-1:flags=lanczos,split[a][b];"
-        "[a]palettegen=max_colors=192:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle"
+        "[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
     )
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{FRAMES_DIR}/f%04d.png", "-vf", vf, "-loop", "0", tmp], check=True)
-    subprocess.run(["gifsicle", "-O3", "--lossy=60", "-o", OUT, tmp], check=True)
+    subprocess.run(["gifsicle", "-O3", "--lossy=100", "-o", OUT, tmp], check=True)
     os.remove(tmp)
     print(f"{OUT}: {os.path.getsize(OUT) / 1e6:.1f} MB, {DURATION_S:.2f} s")
     return 0

@@ -1,12 +1,138 @@
 # ISS Tracker
 
-![ISS Tracker in motion at 3600x: a turning blue wireframe globe is shaded by day and night, the ISS and its orbit appear, the Earth gets its skin, then a glowing atmosphere, then city lights on the night side; the visible and then all active satellites appear, debris rains in from space, the Sun, Moon, planets and altitude rings join, and everything is switched off again back to the wireframe](docs/images/screenshots/iss-tracker-demo.gif)
+![ISS Tracker in motion at 3600x, in the order it was built: a turning blue wireframe globe in front of the stars, then the live ISS and its orbit, then debris raining in from space and the satellites, then the Earth skin with a glowing atmosphere, and day and night with city lights; then everything switches off again back to the wireframe](docs/images/screenshots/iss-tracker-demo.gif)
 
 A browser app that shows the International Space Station orbiting a 3D Earth in real time, along with the satellites and debris around it and the Sun, Moon and planets in their real directions. You can ride along with the station, tell satellite groups and debris clouds apart by colour, show real time zones, speed time up to watch a whole day pass in 24 seconds, and raise the graphics from a plain Earth to one with a glowing atmosphere, a twilight band and city lights at night. Built with three.js (`apps/web`) and a small Node/Express API (`services/api`) that fetches and caches all outside data, so the browser only ever talks to its own server.
 
-Built during Bert Gollnick's Agentic Coding course with Claude Code, spec-first and test-driven: see [How we built this with Claude](#how-we-built-this-with-claude).
+I built it with Claude Code during Bert Gollnick's Agentic Coding course, spec-first and test-driven: see [How I built this with Claude Code](#how-i-built-this-with-claude-code).
 
-**Contents:** [Run it](#run-it) · [Features](#features) · [Controls](#controls) · [Tools used](#tools-used) · [Architecture](#architecture-and-project-constraints) · [Decisions](#decisions-and-trade-offs) · [How we built this with Claude](#how-we-built-this-with-claude) · [Credits](#credits) · [References](#references)
+**Contents:** [How I built this with Claude Code](#how-i-built-this-with-claude-code) · [Run it](#run-it) · [Features](#features) · [Controls](#controls) · [Tools used](#tools-used) · [Architecture](#architecture-and-project-constraints) · [Decisions](#decisions-and-trade-offs) · [Credits](#credits) · [References](#references)
+
+## How I built this with Claude Code
+
+I built this app to learn agentic coding: building software by directing AI agents rather than typing every line myself. Claude Code wrote the code; I set the direction, made the decisions, reviewed the results in the running app, and turned what I saw into the next spec. It is part of my portfolio of what I am learning to build with Claude Code. These are the steps I took.
+
+**Slide walkthrough:** the whole story in 5 slides. Click any slide to open the [walkthrough PDF](docs/iss-tracker-walkthrough.pdf) in GitHub's viewer.
+
+<p>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-1.jpg" alt="Slide 1: ISS Tracker 3D title slide" width="19%"></a>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-2.jpg" alt="Slide 2: Plan and set up" width="19%"></a>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-3.jpg" alt="Slide 3: Specs and design" width="19%"></a>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-4.jpg" alt="Slide 4: Build in AI-Sprints" width="19%"></a>
+<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-5.jpg" alt="Slide 5: Ship and reflect" width="19%"></a>
+</p>
+
+### The workflow at a glance
+
+![Workflow: from spec to production with Scrum sprints, Claude Code and agentic coding. Plan, Design and the Product backlog lead into an AI-Sprint of Sprint planning, Sprint backlog, Build, Verify locally, Push, CI, CD and Sprint review. A red arrow returns from CI to Build when CI fails and a dark green arrow goes from CI to CD when it passes; a Sprint retro loops back to planning, a daily scrum runs during the sprint, and review feedback returns to the backlog as new specs. Project steps are orange, AI-Sprint steps are light blue and the final product is dark](docs/images/workflow-ai-sprint.png)
+
+**Colours:** orange boxes are project steps done once, light blue boxes are AI-Sprint steps repeated every sprint, and the dark box is the outcome.
+
+> **Note:** this project does not have step 9 (CI) yet, so the diagram draws it dashed. It is easy to add later as a new spec: a short GitHub Actions workflow that runs `./scripts/test.sh` on every push and pull request, so a failing test (red arrow) goes back to Build and only a passing one (dark green arrow) reaches production.
+
+How it maps:
+- **Scrum** ([what is a Sprint](https://www.scrum.org/resources/what-is-a-sprint-in-scrum)): the specs are the **product backlog**. Each **AI-Sprint** picks some of them in **sprint planning**, builds them, and ends with a **sprint review** and a **sprint retro**. Review feedback becomes new specs; the retro improves how Claude works (CLAUDE.md, skills, rules).
+- **Scrum team:** I am the product owner; Claude Code and its agents are the developers. The **daily scrum** is Claude's status report after each feature.
+- **CI/CD:** today every Docker build runs the typecheck and all tests on my machine (step 7), and every push to `main` deploys the frontend on Vercel (step 10). Step 9 would add the same checks on GitHub.
+- **Definition of done:** the spec's tests are green, the typecheck is clean, and the spec is ticked.
+
+**Agentic coding practices at each step:**
+
+| Step | Practice |
+|---|---|
+| 1. Plan | Give Claude context, not just a request: a lean `CLAUDE.md`, the cookbook, and clear rules (no secrets in the browser, no new dependencies without asking). |
+| 2. Design | Ask for several options, compare them, then decide myself. |
+| 3. Product backlog | Spec before code: one feature per spec, concrete tests with hard-coded expected values. |
+| 4. Sprint planning | Set the sprint goal, answer the specs' open questions, and split the work into phases so no session overloads Claude's context window. |
+| 5. Sprint backlog | One spec at a time. |
+| 6. Build | Test-driven: watch the test fail first, then write the smallest code that passes. Hand specialist work to agents (`test-engineer`, `threejs-specialist`) and pick the model for the job. Stay in scope. |
+| 7. Verify locally | Evidence, not claims: show test and typecheck output before calling anything done. |
+| 8. Push | Small commits on a feature branch that name the feature (`feat(F014-F018): ...`), then a pull request into `main`. No secrets in commits. |
+| 9. CI (not built yet) | Let a machine repeat the checks on every push, so nothing reaches `main` untested. |
+| 10. CD | Deploy automatically, and only what passed: the definition of done is met. |
+| 11. Sprint review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
+| Sprint retro | Turn lessons into rules: update `CLAUDE.md`, the skills and the settings. |
+
+### 1. Set up the project for Claude
+
+- I borrowed the setup from an earlier project (a Kanban board): Docker scripts, a lean `CLAUDE.md`, skills in `.claude/skills/` and agent personas in `.claude/agents/`.
+- I added a `.gitignore` and `.env.example` first, so secrets in `.env` never reach GitHub.
+
+### 2. Follow a cookbook
+
+The course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md), original in `inputs/`) describes the app, the stack, the rules and a 10-feature backlog, in phases. I worked through it one phase at a time and adapted it where it made sense:
+- **Node/Express instead of Python/FastAPI**, so the whole project is TypeScript with one test runner (Vitest). The endpoints and caching rules stayed the same.
+- **Two services, as the brief asks:** nginx serves the web app and forwards `/api/` to the Express API, so the browser only talks to its own server.
+- **Port 8081** instead of 8080, which was taken locally.
+- **Phase 1** was a walking skeleton: a spinning sphere and `/api/health`, running in Docker.
+
+### 3. Write a spec for every feature with `/create-feature`
+
+`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions come to me, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F047 came from my own ideas and from bugs I found along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures, debris and satellite colours, Earth skin, a new ISS icon, debris dropping in, a graphics menu with atmosphere and city lights, smooth motion at high speed). Bug fixes get a spec too, for example F041 (trail moving in spurts) and F043 (gray line in the Pacific).
+
+### 4. Design the look with Claude Design
+
+![Three UI directions made with Claude Design: A. Mission Control, B. Quiet Glass, C. Night Atlas](docs/images/design-directions.png)
+
+Claude Design produced three UI directions, each covering the same panels (marker, info panel, notice, orbit, controls hint, crew panel, toolbar):
+- **A. Mission Control:** blue, monospace telemetry.
+- **B. Quiet Glass:** frosted panels, amber accent, Inter.
+- **C. Night Atlas:** a light serif side panel next to the globe.
+
+I picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.html`](ai_docs/design/quiet-glass.dc.html), and spec F012 turned it into design tokens and styles.
+
+### 5. Build each spec with `/implement-feature` (test-driven)
+
+`/implement-feature FNNN` builds one spec in a fixed loop:
+1. **Baseline:** run every test first, so I know the starting point is green.
+2. **Red:** write the spec's tests and run them to watch them fail for the expected reason.
+3. **Green:** write the smallest code that makes them pass.
+4. **Refactor:** tidy up with the tests still green.
+5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
+6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
+
+I iterated with Claude until everything passed: 406 web tests and 45 API tests now (47 features). Some examples of what the tests caught or pinned down:
+- **Mutation check:** I had Claude break the coordinate code on purpose six ways, and a test failed each time.
+- **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
+- **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
+
+Tests did not catch everything. I found these by looking at the running app, then had them fixed through a spec:
+- **Trail in spurts (F041):** the marker moved every frame, but the trail only once a second.
+- **Jumping camera (F042):** pressing `F` moved the view 464 pixels in one frame; now it is at most 11.
+- **Gray line at 180 degrees (F043):** it looked like the date line, but the right edge of the Earth picture was damaged.
+
+### 6. Ship through feature branches
+
+Every change gets its own branch, for example `feat/F019-mobile-responsive` or `feat/F020-debris-size` (one branch can carry a batch of specs). Claude Code works and commits only there. To ship:
+1. Commit on the feature branch, with a message that names the feature (`feat(F030): ...`).
+2. Push the branch to GitHub.
+3. Open a pull request into `main` (on GitHub, or with `gh pr create`). Vercel builds a preview of it.
+4. Merge the pull request, then delete the branch, locally and on GitHub.
+
+From F046 on, changes reach `main` through pull requests. Before that, branches were fast-forwarded into `main` (`git merge --ff-only`) after I reviewed the work in the Claude session; for the 2pm deadline I briefly skipped branches and pushed straight to `main`. Vercel deploys the frontend on every push to `main`.
+
+### 7. Agents and parallel sessions
+
+`.claude/agents/` holds personas that Claude Code can hand a task to, each with its own instructions and tools:
+
+| Agent | Role |
+|---|---|
+| `test-engineer` | Writes failing tests from a spec's acceptance criteria (the "red" step) and reviews test coverage |
+| `threejs-specialist` | 3D rendering, cameras, lighting and performance |
+| `code-improver` | Read-only code review with suggested improvements |
+| `tech-optimist`, `risk-analyst`, `user-advocate`, `business-strategist`, `ethics-critic` | The five advisors that `/council` asks in parallel about a decision |
+
+What this setup does and does not do:
+- An agent runs when a Claude session calls it, or when you ask for it by name. It does not watch GitHub, pick up pull requests or work on its own.
+- In this build, I did most of the work directly in the main Claude session. Two features, F012 (Quiet Glass) and F019 (mobile mode), were built by a second Claude session working on the same repository at the same time.
+- There is no dedicated bug-hunter or QA agent yet.
+
+To have Claude work on pull requests, there are three options:
+- **`/code-review`** in Claude Code reviews the current changes or a pull request for bugs.
+- **`/ship`** commits, pushes and opens a pull request. **`/steward`** watches an open pull request and fixes CI failures and review comments until it is merged; I still do the merge myself.
+- **A GitHub Action** that runs Claude on every pull request. This is listed as "Later" in the cookbook.
+
+[Back to top](#iss-tracker)
 
 ## Run it
 
@@ -369,132 +495,6 @@ The latitude and longitude of every object are always true; only the height is s
 | Thinned time zone borders (points at least 0.05 degrees apart) | The full Natural Earth file is 3.5 MB; detail below about 5 km is invisible on the globe | Borders are slightly less exact up close |
 | Feature branches merged into `main` through pull requests | Keeps `main` clean and every change on its own branch, with a page on GitHub that records what changed; Vercel builds a preview of each pull request | Only one person reviews, and the tests run in Docker on the developer's machine, not on GitHub (CI is not built yet). Before F046, branches were fast-forwarded into `main` without pull requests, and for the 2pm deadline we briefly pushed straight to `main`. |
 | Our own ISS icon as the favicon instead of the NASA logo | NASA restricts its logo to official use, and the site is public | None |
-
-[Back to top](#iss-tracker)
-
-## How we built this with Claude
-
-This was a training project for an agentic coding course. Claude Code wrote the code; the person in charge set direction, made the decisions and reviewed the results. These are the steps we took.
-
-**Slide walkthrough:** the whole story in 5 slides. Click any slide to open the [walkthrough PDF](docs/iss-tracker-walkthrough.pdf) in GitHub's viewer.
-
-<p>
-<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-1.jpg" alt="Slide 1: ISS Tracker 3D title slide" width="19%"></a>
-<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-2.jpg" alt="Slide 2: Plan and set up" width="19%"></a>
-<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-3.jpg" alt="Slide 3: Specs and design" width="19%"></a>
-<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-4.jpg" alt="Slide 4: Build in AI-Sprints" width="19%"></a>
-<a href="docs/iss-tracker-walkthrough.pdf"><img src="docs/images/walkthrough-5.jpg" alt="Slide 5: Ship and reflect" width="19%"></a>
-</p>
-
-### The workflow at a glance
-
-![Workflow: from spec to production with Scrum sprints, Claude Code and agentic coding. Plan, Design and the Product backlog lead into an AI-Sprint of Sprint planning, Sprint backlog, Build, Verify locally, Push, CI, CD and Sprint review. A red arrow returns from CI to Build when CI fails and a dark green arrow goes from CI to CD when it passes; a Sprint retro loops back to planning, a daily scrum runs during the sprint, and review feedback returns to the backlog as new specs. Project steps are orange, AI-Sprint steps are light blue and the final product is dark](docs/images/workflow-ai-sprint.png)
-
-**Colours:** orange boxes are project steps done once, light blue boxes are AI-Sprint steps repeated every sprint, and the dark box is the outcome.
-
-> **Note:** this project does not have step 9 (CI) yet, so the diagram draws it dashed. It is easy to add later as a new spec: a short GitHub Actions workflow that runs `./scripts/test.sh` on every push and pull request, so a failing test (red arrow) goes back to Build and only a passing one (dark green arrow) reaches production.
-
-How it maps:
-- **Scrum** ([what is a Sprint](https://www.scrum.org/resources/what-is-a-sprint-in-scrum)): the specs are the **product backlog**. Each **AI-Sprint** picks some of them in **sprint planning**, builds them, and ends with a **sprint review** and a **sprint retro**. Review feedback becomes new specs; the retro improves how Claude works (CLAUDE.md, skills, rules).
-- **Scrum team:** you are the product owner; Claude Code and its agents are the developers. The **daily scrum** is Claude's status report after each feature.
-- **CI/CD:** today every Docker build runs the typecheck and all tests on your machine (step 7), and every push to `main` deploys the frontend on Vercel (step 10). Step 9 would add the same checks on GitHub.
-- **Definition of done:** the spec's tests are green, the typecheck is clean, and the spec is ticked.
-
-**Agentic coding practices at each step:**
-
-| Step | Practice |
-|---|---|
-| 1. Plan | Give Claude context, not just a request: a lean `CLAUDE.md`, the cookbook, and clear rules (no secrets in the browser, no new dependencies without asking). |
-| 2. Design | Ask for several options, compare them, then decide yourself. |
-| 3. Product backlog | Spec before code: one feature per spec, concrete tests with hard-coded expected values. |
-| 4. Sprint planning | Set the sprint goal, answer the specs' open questions, and split the work into phases so no session overloads Claude's context window. |
-| 5. Sprint backlog | One spec at a time. |
-| 6. Build | Test-driven: watch the test fail first, then write the smallest code that passes. Hand specialist work to agents (`test-engineer`, `threejs-specialist`) and pick the model for the job. Stay in scope. |
-| 7. Verify locally | Evidence, not claims: show test and typecheck output before calling anything done. |
-| 8. Push | Small commits on a feature branch that name the feature (`feat(F014-F018): ...`), then a pull request into `main`. No secrets in commits. |
-| 9. CI (not built yet) | Let a machine repeat the checks on every push, so nothing reaches `main` untested. |
-| 10. CD | Deploy automatically, and only what passed: the definition of done is met. |
-| 11. Sprint review | Check by eye what tests cannot (the 3D view). Turn feedback into new specs rather than ad hoc changes. |
-| Sprint retro | Turn lessons into rules: update `CLAUDE.md`, the skills and the settings. |
-
-### 1. Set up the project for Claude
-
-- Borrowed the setup from an earlier project (a Kanban board): Docker scripts, a lean `CLAUDE.md`, skills in `.claude/skills/` and agent personas in `.claude/agents/`.
-- Added a `.gitignore` and `.env.example` first, so secrets in `.env` never reach GitHub.
-
-### 2. Follow a cookbook
-
-The course brief ([`ai_docs/cookbook.md`](ai_docs/cookbook.md), original in `inputs/`) describes the app, the stack, the rules and a 10-feature backlog, in phases. We worked one phase at a time and adapted it where it made sense:
-- **Node/Express instead of Python/FastAPI**, so the whole project is TypeScript with one test runner (Vitest). The endpoints and caching rules stayed the same.
-- **Two services, as the brief asks:** nginx serves the web app and forwards `/api/` to the Express API, so the browser only talks to its own server.
-- **Port 8081** instead of 8080, which was taken locally.
-- **Phase 1** was a walking skeleton: a spinning sphere and `/api/health`, running in Docker.
-
-### 3. Write a spec for every feature with `/create-feature`
-
-`/create-feature <description>` writes one spec, `ai_docs/features/FNNN_name.md`, and nothing else: goal, requirements, acceptance criteria, affected files and, most importantly, **concrete test cases with hard-coded expected values**. Open questions go to the person, not into guesses. F001 to F010 came from the cookbook backlog; F011 to F047 came from ideas and bugs found along the way (layer toggles, spacewalk, satellites, debris, hover card, sky, mobile, debris size, altitude rings, animated reset, Docker names, ISS lock view, satellite profiles, time zones, time speed-up, tapered trail, card pictures, debris and satellite colours, Earth skin, a new ISS icon, debris dropping in, a graphics menu with atmosphere and city lights, smooth motion at high speed). Bug fixes get a spec too, for example F041 (trail moving in spurts) and F043 (gray line in the Pacific).
-
-### 4. Design the look with Claude Design
-
-![Three UI directions made with Claude Design: A. Mission Control, B. Quiet Glass, C. Night Atlas](docs/images/design-directions.png)
-
-Claude Design produced three UI directions, each covering the same panels (marker, info panel, notice, orbit, controls hint, crew panel, toolbar):
-- **A. Mission Control:** blue, monospace telemetry.
-- **B. Quiet Glass:** frosted panels, amber accent, Inter.
-- **C. Night Atlas:** a light serif side panel next to the globe.
-
-We picked **B**. Its design file is saved in [`ai_docs/design/quiet-glass.dc.html`](ai_docs/design/quiet-glass.dc.html), and spec F012 turned it into design tokens and styles.
-
-### 5. Build each spec with `/implement-feature` (test-driven)
-
-`/implement-feature FNNN` builds one spec in a fixed loop:
-1. **Baseline:** run every test first, so we know the starting point is green.
-2. **Red:** write the spec's tests and run them to watch them fail for the expected reason.
-3. **Green:** write the smallest code that makes them pass.
-4. **Refactor:** tidy up with the tests still green.
-5. **Build check:** typecheck, production build and `docker compose up --build`. The Docker images run the tests too, so a red test stops the build.
-6. **Update the spec:** set it to Implemented, tick the test cases, and list what can only be checked by eye in the browser.
-
-We iterated until everything passed: 406 web tests and 45 API tests now (47 features). Some examples of what the tests caught or pinned down:
-- **Mutation check:** we broke the coordinate code on purpose six ways, and a test failed each time.
-- **Earth's shape:** the ISS altitude test failed at 440.08 km, which turned out to be real (Earth is slightly flattened), so the expected range was widened and documented.
-- **Planet positions:** checked against NASA JPL Horizons to within 1 degree.
-
-Tests did not catch everything. These were found by looking at the running app, then fixed through a spec:
-- **Trail in spurts (F041):** the marker moved every frame, but the trail only once a second.
-- **Jumping camera (F042):** pressing `F` moved the view 464 pixels in one frame; now it is at most 11.
-- **Gray line at 180 degrees (F043):** it looked like the date line, but the right edge of the Earth picture was damaged.
-
-### 6. Ship through feature branches
-
-Every change gets its own branch, for example `feat/F019-mobile-responsive` or `feat/F020-debris-size` (one branch can carry a batch of specs). Claude Code works and commits only there. To ship:
-1. Commit on the feature branch, with a message that names the feature (`feat(F030): ...`).
-2. Push the branch to GitHub.
-3. Open a pull request into `main` (on GitHub, or with `gh pr create`). Vercel builds a preview of it.
-4. Merge the pull request, then delete the branch, locally and on GitHub.
-
-From F046 on, changes reach `main` through pull requests. Before that, branches were fast-forwarded into `main` (`git merge --ff-only`) after one person reviewed the work in the Claude session; for the 2pm deadline we briefly skipped branches and pushed straight to `main`. Vercel deploys the frontend on every push to `main`.
-
-### 7. Agents and parallel sessions
-
-`.claude/agents/` holds personas that Claude Code can hand a task to, each with its own instructions and tools:
-
-| Agent | Role |
-|---|---|
-| `test-engineer` | Writes failing tests from a spec's acceptance criteria (the "red" step) and reviews test coverage |
-| `threejs-specialist` | 3D rendering, cameras, lighting and performance |
-| `code-improver` | Read-only code review with suggested improvements |
-| `tech-optimist`, `risk-analyst`, `user-advocate`, `business-strategist`, `ethics-critic` | The five advisors that `/council` asks in parallel about a decision |
-
-What this setup does and does not do:
-- An agent runs when a Claude session calls it, or when you ask for it by name. It does not watch GitHub, pick up pull requests or work on its own.
-- In this build, most of the work was done directly in the main Claude session. Two features, F012 (Quiet Glass) and F019 (mobile mode), were built by a second Claude session working on the same repository at the same time.
-- There is no dedicated bug-hunter or QA agent yet.
-
-To have Claude work on pull requests, there are three options:
-- **`/code-review`** in Claude Code reviews the current changes or a pull request for bugs.
-- **`/ship`** commits, pushes and opens a pull request. **`/steward`** watches an open pull request and fixes CI failures and review comments until it is merged; a person still does the merge.
-- **A GitHub Action** that runs Claude on every pull request. This is listed as "Later" in the cookbook.
 
 [Back to top](#iss-tracker)
 
