@@ -15,6 +15,7 @@ import { toolbarNeedsOwnRow } from './ui/headerLayout';
 import { predictOrbit, propagateAt, type TleLines } from './orbit/propagate';
 import { applyAction, clampDistance, isTypingTarget, keyToAction } from './controls';
 import { subsolarPoint } from './sun';
+import { effectsFor, GRAPHICS_LEVELS, loadGraphicsLevel, saveGraphicsLevel, type GraphicsLevel } from './graphics';
 import { skyBodies } from './astro/sky';
 import { createSky } from './scene/sky';
 import { EARTH_RADIUS_KM, latLonToVector3 } from './geo';
@@ -214,6 +215,7 @@ function updateSun() {
   const s = subsolarPoint(appDate());
   const p = latLonToVector3(s.lat, s.lon, 0, 10);
   view.sun.position.set(p.x, p.y, p.z);
+  view.atmosphere.setSunDirection(p); // glow and twilight follow the same Sun (F046)
 }
 updateSun();
 setInterval(updateSun, 60 * 1000);
@@ -564,7 +566,6 @@ function simulateIss() {
 }
 
 let lastSimMs = appNow();
-let lastFastUpdate = 0;
 let lastIssSim = 0;
 view.onFrame(() => {
   const real = Date.now();
@@ -575,8 +576,8 @@ view.onFrame(() => {
   if (spin && dt > 0 && dt < 86_400) {
     camera.position.sub(controls.target).applyAxisAngle(Y_AXIS, spinAngle(dt)).add(controls.target);
   }
-  if (clock.rate > 1 && real - lastFastUpdate > 100) {
-    lastFastUpdate = real;
+  if (clock.rate > 1) {
+    // Every frame while time is sped up, so the Sun, Moon, planets and lighting glide (F047).
     updateSun();
     updateSky();
   }
@@ -586,6 +587,21 @@ view.onFrame(() => {
   }
   liveBtn.hidden = clockLive();
 });
+
+// ---- Graphics menu (F046): Basic, Atmosphere, Full ----
+let graphicsLevel: GraphicsLevel = loadGraphicsLevel(localStorage);
+const applyGraphics = () => view.atmosphere.setEffects(effectsFor(graphicsLevel, shown));
+const graphicsPicker = toolbar.addColourMenu(
+  'earthSkin',
+  'Graphics',
+  GRAPHICS_LEVELS.map((l) => ({ ...l, tokens: [] })),
+  graphicsLevel,
+  (id) => {
+    graphicsLevel = id as GraphicsLevel;
+    saveGraphicsLevel(graphicsLevel, localStorage);
+    applyGraphics();
+  },
+);
 
 // ---- debris layer (F015) with cloud picker (F037) ----
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -605,9 +621,9 @@ const debris = createObjectLayer({
   sizeOf: (o) => dotSizeFor(rcsBand(o.rcsM2)), // bigger dots for bigger radar size (F020)
   dropIn: () => !reducedMotion(), // rain in from space (F045)
   now: appNow,
-  fast: () => clock.rate > 1,
+  rate: () => clock.rate, // keyframe spacing (F047)
 });
-view.onFrame(debris.step);
+view.onFrame(debris.step); // keyframe blending (F047) and drop-in (F045)
 
 const debrisPicker = toolbar.addColourMenu(
   'debris',
@@ -634,8 +650,9 @@ const satellites = createObjectLayer({
   colorOf: (o) => kindColors[satelliteKind(o.name)],
   onError: (m) => toolbar.setError('satellites', m),
   now: appNow,
-  fast: () => clock.rate > 1,
+  rate: () => clock.rate, // keyframe spacing (F047)
 });
+view.onFrame(satellites.step); // keyframe blending (F047)
 const groupPicker = toolbar.addColourMenu('satellites', 'Satellite group', SATELLITE_GROUPS, satGroup, (id) => {
   satGroup = id as SatelliteGroupId;
   saveGroup(satGroup, localStorage);
@@ -745,6 +762,8 @@ function applyLayers() {
   compactNote.hidden = !noteOn;
   compactNote.textContent = noteOn ? 'Heavy layers start off on small screens.' : '';
   view.setEarthSkin(shown.earthSkin);
+  graphicsPicker.setVisible(shown.earthSkin);
+  applyGraphics();
   marker.visible = shown.iss && to !== null;
   spacewalk.group.visible = shown.spacewalk && shown.iss && to !== null;
   paths.group.visible = shown.orbits;

@@ -79,7 +79,7 @@ To run the typecheck and all tests, with or without Docker:
 **All 45 features:** each has a spec in [`ai_docs/features/`](ai_docs/features/) and was built test-first.
 
 <details>
-<summary>Show the full feature table (F001 to F045)</summary>
+<summary>Show the full feature table (F001 to F046)</summary>
 
 | | Feature | What you get | Data and tech |
 |---|---|---|---|
@@ -128,6 +128,7 @@ To run the typecheck and all tests, with or without Docker:
 | F043 | No gray line | The gray line at 180 degrees in the Pacific is gone | The damaged right edge of the Earth picture, repaired with `scripts/fix-earth-seam.py` |
 | F044 | New ISS icon | The cartoon ISS has rows of narrow dark and orange solar panels, like the real station | Own SVG drawing, 25% larger on the globe |
 | F045 | Debris drops in | Turning on Debris makes the pieces rain in from space, bounce three times and settle in about 3 seconds; choosing another cloud switches in place | Bounce formula per piece, positions changed in place every frame; skipped with reduced motion |
+| F046 | Graphics menu | Basic, Atmosphere or Full: a thin glowing atmosphere at the Earth's edge, a soft orange twilight band, and city lights on the night side | Custom GLSL: a shell shader for the glow and `onBeforeCompile` additions to the Earth's material; NASA Black Marble 2016 night picture, loaded only for Full |
 
 </details>
 
@@ -498,6 +499,7 @@ To have Claude work on pull requests, there are three options:
 
 - Course: built during the *Agentic Coding: Moderne App-Entwicklung mit KI-Tools* course by **Bert Gollnick** ([Gollnick Data Solutions](https://www.gollnickdata.de/bildungsurlaub-agentic-coding)). Course material: [GollnickDataSolutions/AgenticCoding_Material](https://github.com/GollnickDataSolutions/AgenticCoding_Material). The cookbook in `ai_docs/cookbook.md` is adapted from the course brief.
 - Earth texture: NASA Goddard Space Flight Center, *Blue Marble: Land Surface, Shallow Water, and Shaded Topography* ([NASA Visible Earth](https://visibleearth.nasa.gov/images/57752)), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Whole_world_-_land_and_oceans_12000.jpg). Public domain. The last 8 of its 3,840 pixel columns were repaired with `scripts/fix-earth-seam.py` (F043).
+- City lights: NASA Earth Observatory, *Earth at Night (Black Marble) 2016*, Suomi NPP VIIRS data ([NASA Visible Earth](https://visibleearth.nasa.gov/images/144898/earth-at-night-black-marble-2016-color-maps)), file `BlackMarble_2016_01deg.jpg`, unchanged. NASA images are generally not subject to copyright in the United States ([NASA Images and Media Usage Guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/)).
 - Font: [Inter](https://rsms.me/inter/) 4.1 by Rasmus Andersson and The Inter Project Authors, under the SIL Open Font License 1.1 (`apps/web/public/fonts/OFL.txt`).
 - ISS and astronaut icons, and the pixel-art pictures on the hover card: satellite, dead satellite, rocket stage, wreckage and rock (drawn by `scripts/make-card-icons.py`): made for this project.
 - Time zone borders: [Natural Earth](https://www.naturalearthdata.com/) `ne_10m_time_zones`, public domain (credit is not required). Prepared for the app by `scripts/prepare-timezones.py`.

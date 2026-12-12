@@ -51,6 +51,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #toolbar .colour-button[hidden] { display: none; }
 .swatches { flex: none; display: flex; gap: 3px; }
 .swatches span { width: 8px; height: 8px; border-radius: 50%; }
+.swatches:empty { display: none; } /* menus without colours, such as Graphics (F046) */
 .colour-menu { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: 220px; padding: 6px; overflow-y: auto; border-radius: 14px; font-size: 13px; color: var(--text); background: var(--card); border: 1px solid var(--panel-border); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
 .colour-menu label { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; cursor: pointer; }
 .colour-menu label:hover, .colour-menu label:has(:checked) { background: var(--chip); }
