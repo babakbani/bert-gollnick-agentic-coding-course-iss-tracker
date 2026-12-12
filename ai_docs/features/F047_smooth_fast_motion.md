@@ -47,9 +47,9 @@ Why:
 - **No new dependencies.**
 
 ## Acceptance criteria
-- [ ] At 3600x with Sky on, the Sun, Moon and planets move smoothly with the turning view, with no visible jumps.
+- [x] At 3600x with Sky on, the Sun, Moon and planets move smoothly with the turning view, with no visible jumps.
 - [ ] At 3600x the day/night lighting and the F046 twilight band and city lights move smoothly.
-- [ ] At 3600x with Satellites (All active) and Debris on, the dots glide along their orbits with no visible jumps, on a desktop browser.
+- [x] At 3600x with Satellites (All active) and Debris on, the dots glide along their orbits with no visible jumps, on a desktop browser.
 - [ ] At 60x and 600x the same holds.
 - [ ] Switching speed (1x, 60x, 600x, 3600x, Live) never makes the dots jump backwards or flash.
 - [ ] Changing the satellite group or the debris cloud still works, and its dots never mix with the previous group's dots.
@@ -108,7 +108,8 @@ Why:
 - **Small differences from the spec:** the points method is `updateKeyframes(a, b, count, sizes?, colors?)`, so the existing `update(positions, count, ...)` (used by the hover highlight and existing tests) stays and now sets both keyframes. `alignKeyframes` (keeping only objects both keyframes have) lives in `keyframes.ts` with its own test, instead of in the worker, so `propagateBatch` is unchanged.
 - **Drop-in (F045):** while dropping, the dots get copies of the keyframes and the blended, scaled positions are written to both; at the end the real keyframes go back to the graphics card.
 - **Checked** (headless Chromium, software WebGL, all layers on with All active satellites and All debris at 3600x): dots, sky and lighting render, no console errors or warnings. Frame rate compared with the F046 build in the same setup: 8.3 and 11 frames a second before, 9.7 and 10 after (software rendering, so only useful as a comparison).
-- **Still to check by eye in a real browser:** that the motion is now smooth at 60x, 600x and 3600x; switching speeds and Live; changing groups and debris clouds while fast; the drop-in; hovering while fast.
+- **Confirmed by the user in a real browser (2026-12-12):** satellites, debris and the planets move fluidly at high speed.
+- **Still to check by eye in a real browser:** 60x and 600x; switching speeds and Live; changing groups and debris clouds while fast; the drop-in; hovering while fast.
 
 ## Open questions and dependencies
 - Should the hover highlight (and the card) follow its dot while time runs fast? Today it stays where the dot was when the pointer last moved. Suggested as a small follow-up spec.
