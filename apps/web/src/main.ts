@@ -566,7 +566,6 @@ function simulateIss() {
 }
 
 let lastSimMs = appNow();
-let lastFastUpdate = 0;
 let lastIssSim = 0;
 view.onFrame(() => {
   const real = Date.now();
@@ -577,8 +576,8 @@ view.onFrame(() => {
   if (spin && dt > 0 && dt < 86_400) {
     camera.position.sub(controls.target).applyAxisAngle(Y_AXIS, spinAngle(dt)).add(controls.target);
   }
-  if (clock.rate > 1 && real - lastFastUpdate > 100) {
-    lastFastUpdate = real;
+  if (clock.rate > 1) {
+    // Every frame while time is sped up, so the Sun, Moon, planets and lighting glide (F047).
     updateSun();
     updateSky();
   }
@@ -622,9 +621,9 @@ const debris = createObjectLayer({
   sizeOf: (o) => dotSizeFor(rcsBand(o.rcsM2)), // bigger dots for bigger radar size (F020)
   dropIn: () => !reducedMotion(), // rain in from space (F045)
   now: appNow,
-  fast: () => clock.rate > 1,
+  rate: () => clock.rate, // keyframe spacing (F047)
 });
-view.onFrame(debris.step);
+view.onFrame(debris.step); // keyframe blending (F047) and drop-in (F045)
 
 const debrisPicker = toolbar.addColourMenu(
   'debris',
@@ -651,8 +650,9 @@ const satellites = createObjectLayer({
   colorOf: (o) => kindColors[satelliteKind(o.name)],
   onError: (m) => toolbar.setError('satellites', m),
   now: appNow,
-  fast: () => clock.rate > 1,
+  rate: () => clock.rate, // keyframe spacing (F047)
 });
+view.onFrame(satellites.step); // keyframe blending (F047)
 const groupPicker = toolbar.addColourMenu('satellites', 'Satellite group', SATELLITE_GROUPS, satGroup, (id) => {
   satGroup = id as SatelliteGroupId;
   saveGroup(satGroup, localStorage);
