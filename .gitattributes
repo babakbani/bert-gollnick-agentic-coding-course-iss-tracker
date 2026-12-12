@@ -1,0 +1,16 @@
+# Line endings: every machine (Mac, Linux, WSL, Windows) checks out text files with LF,
+# whatever its own core.autocrlf setting, so a clone never shows every file as changed.
+* text=auto eol=lf
+
+# Binary files: never converted or diffed as text.
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# TLE test fixtures keep CelesTrak's own CRLF line endings, so the parsers stay tested on them.
+services/api/tests/fixtures/*.tle -text
